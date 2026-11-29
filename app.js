@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='15 (30.11. Mails)';
+const APPV='16 (30.11. Mails einklappbar)';
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -95,7 +95,9 @@ window.onhashchange=()=>{view=(location.hash||'#start').slice(1);render();window
 
 /* ---------- Mails: alle Gmail-Konten ---------- */
 const MCOL=['#ff4f9a','#33c4ea','#f5c84c','#3ddc84','#9b7bff','#ff8a5c','#2fd4c0','#e39ab8'];
-let mAcc='all',mUn=false,mNews=false;
+let mAcc='all',mUn=false;
+const mFold=(()=>{try{return JSON.parse(localStorage.getItem('los-mfold'))||{t:0,p:0,n:1}}catch(e){return{t:0,p:0,n:1}}})();
+const mSaveFold=()=>{try{localStorage.setItem('los-mfold',JSON.stringify(mFold))}catch(e){}};
 const mShort=a=>String(a||'').split('@')[0];
 function mailUnread(){const h=LOS.mailCache&&LOS.mailCache();if(!h)return 0;return h.accounts.reduce((s,a)=>s+a.mails.filter(x=>x.un).length,0)}
 function mAge(t){if(!t)return '';const d=new Date(t),td=new Date();const same=d.toDateString()==td.toDateString(),y=new Date(td);y.setDate(y.getDate()-1);
@@ -117,16 +119,17 @@ function vMails(load){
   ${x.txt?`<small>${esc(x.txt)}</small>`:''}${x.lab?`<span class="chip">${esc(x.lab)}</span>`:''}</${x.link?'a':'div'}>`;
  $('v').innerHTML=`<div class="ftabs mtabs"><button data-acc="all" class="${mAcc=='all'?'on':''}">Alle <em>${A.reduce((s,a)=>s+un(a),0)||''}</em></button>${A.map(a=>`<button data-acc="${esc(a.addr)}" class="${mAcc==a.addr?'on':''}" title="${esc(a.addr)}"><i style="background:${a.c}"></i>${esc(mShort(a.addr))}${un(a)?` <em>${un(a)}</em>`:''}</button>`).join('')}</div>
  <div class="mbar"><button class="btn g s ${mUn?'on':''}" id="mun">${mUn?'✓ ':''}Nur ungelesene</button><button class="btn g s" id="mre">↻ Neu laden</button><span class="hint" id="mmsg"></span></div>
- ${T.length?`<div class="card" style="margin-bottom:12px"><h2><span><i class="ico" style="--c:var(--h-kalender)">⏰</i>Mögliche Termine &amp; Fristen</span><span class="r">${T.length}</span></h2>
+ ${T.length?`<div class="card mcard ${mFold.t?'shut':''}" style="margin-bottom:12px"><h2 data-mf="t"><span><i class="ico" style="--c:var(--h-kalender)">⏰</i>Mögliche Termine &amp; Fristen</span><span class="r">${T.length} <span class="chev">▸</span></span></h2><div class="mbody">
   ${T.slice(0,8).map(x=>`<${x.link?'a':'div'} class="mrow"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}><div class="mhd">${mAcc=='all'?chip(x.a):''}<b>${esc(x.when||'Frist')}</b><code>${mAge(x.at)}</code></div><span class="msub">${esc(x.t)}</span><small>von ${esc(x.from)}</small></${x.link?'a':'div'}>`).join('')}
-  ${T.length>8?`<div class="more" style="cursor:default">+ ${T.length-8} weitere</div>`:''}<p class="sub" style="margin:8px 0 0">Automatisch erkannt – nicht alles ist ein echter Termin. Sag Claude, was ins Life OS soll.</p></div>`:''}
- <div class="card"><h2><span><i class="ico" style="--c:var(--h-leben)">✉</i>Posteingang</span><span class="r">${M.length} Mails · 14 Tage</span></h2>
-  <div class="mlist">${M.map(row).join('')||`<div class="empty">${mUn?'Alles gelesen ✓':'Keine Mails in den letzten 14 Tagen.'}</div>`}</div></div>
- <div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-warten)">📰</i>Newsletter &amp; Werbung</span><button id="mnw">${mNews?'Zuklappen':N.length+' anzeigen'}</button></h2>
-  ${mNews?`<div class="mlist">${N.map(row).join('')||'<div class="empty">Keine.</div>'}</div>`:`<p class="sub" style="margin:0">${N.length} Newsletter ausgeblendet${N.filter(x=>x.un).length?' · '+N.filter(x=>x.un).length+' ungelesen':''}.</p>`}</div>
+  ${T.length>8?`<div class="more" style="cursor:default">+ ${T.length-8} weitere</div>`:''}<p class="sub" style="margin:8px 0 0">Automatisch erkannt – nicht alles ist ein echter Termin. Sag Claude, was ins Life OS soll.</p></div></div>`:''}
+ <div class="card mcard ${mFold.p?'shut':''}"><h2 data-mf="p"><span><i class="ico" style="--c:var(--h-leben)">✉</i>Posteingang</span><span class="r">${M.length} Mails · 14 Tage <span class="chev">▸</span></span></h2>
+  <div class="mbody mlist">${M.map(row).join('')||`<div class="empty">${mUn?'Alles gelesen ✓':'Keine Mails in den letzten 14 Tagen.'}</div>`}</div></div>
+ <div class="card mcard ${mFold.n?'shut':''}" style="margin-top:12px"><h2 data-mf="n"><span><i class="ico" style="--c:var(--h-warten)">📰</i>Newsletter &amp; Werbung</span><span class="r">${N.length}${N.filter(x=>x.un).length?' · '+N.filter(x=>x.un).length+' neu':''} <span class="chev">▸</span></span></h2>
+  <div class="mbody mlist">${N.map(row).join('')||'<div class="empty">Keine.</div>'}</div></div>
  <div class="mfoot">${A.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.addr)} · ${a.live?'live':'Stand'} ${esc(a.upd||'')}</span>`).join('')}${(h.errors||[]).map(e=>`<span class="merr">⚠ ${esc(e)}</span>`).join('')}</div>`;
  document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{mAcc=b.dataset.acc;vMails(false)});
- $('mun').onclick=()=>{mUn=!mUn;vMails(false)};$('mnw').onclick=()=>{mNews=!mNews;vMails(false)};$('mre').onclick=()=>mailLoad(true);
+ $('mun').onclick=()=>{mUn=!mUn;vMails(false)};
+ document.querySelectorAll('[data-mf]').forEach(h=>h.onclick=()=>{const k=h.dataset.mf;mFold[k]=mFold[k]?0:1;mSaveFold();h.closest('.mcard').classList.toggle('shut',!!mFold[k])});$('mre').onclick=()=>mailLoad(true);
  document.querySelectorAll('[data-live]').forEach(a=>{if(a.dataset.live)a.addEventListener('click',()=>{LOS.gmailOpenRead(a.dataset.live).then(()=>{if(view=='mails')vMails(false)}).catch(()=>{})})});
  if(load!==false)mailLoad(false);
 }
