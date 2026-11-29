@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='18 (30.11. Mail-Postfach)';
+const APPV='19 (30.11. alle Mails)';
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -106,10 +106,10 @@ const MCAT=[
  ['label','💿','Label & Releases',/\brelease\b|\blabel\b|mastering|premiere|bandcamp|beatport|compilation|\bpromo\b|\bdemo\b|\bep\b|remix|distrokid|spotify for artists|royalt/i,0],
  ['geld','💶','Geld & Steuer',/finanzamt|steuer|elster|\bbank\b|kontoauszug|gehalt|lohn|adp|paypal|überweisung|sparkasse|c24|etoro|depot|lastschrift/i,0],
  ['lern','🎓','Lernen',/mentoring|masterclass|\bkurs\b|course|webinar|tutorial|workshop/i,0]];
-const MCX={pers:['💬','Persönlich',0],upd:['📣','Updates & Infos',1],sonst:['📦','Sonstiges',0]};
-const MGROUPS=['gig','label','pers','kauf','geld','lern','sonst','upd','deal','sec','ign'];
+const MCX={pers:['💬','Persönlich',0],upd:['📣','Updates & Infos',1],sonst:['📦','Sonstiges',0],nl:['📰','Newsletter & Werbung',1]};
+const MGROUPS=['gig','label','pers','kauf','geld','lern','sonst','upd','deal','nl','sec','ign'];
 const MBOT=/no.?reply|newsletter|notification|mailer|mailing|mailbot|^news|news@|^info@|support|service|^team|^hello@|marketing|^updates?@|account|^ticket@|archiv@|@emails?\.|@e\.|@mail\.|@connect\.|@em\.|bounce|promo|offers?@|^shop|kundenservice|^kontakt@|^contact@/i;
-function mCat(x){if(x._c)return x._c;const head=(x.t||'')+' '+(x.from||'')+' '+(x.fa||''),txt=x.txt||'';
+function mCat(x){if(x._c)return x._c;if(x._nl&&!/sicherheit/i.test(x.lab||''))return x._c=['ign','sec'].find(k=>(MCAT.find(r=>r[0]==k)||[])[3].test((x.t||'')+' '+(x.from||'')+' '+(x.fa||'')))||(/black ?friday|sale|% ?off|rabatt|deal|gutschein|angebot|offer|discount/i.test(x.t||'')?'deal':'nl');const head=(x.t||'')+' '+(x.from||'')+' '+(x.fa||''),txt=x.txt||'';
  let c=(MCAT.find(r=>r[3].test(head))||[])[0];
  if(!c)c=(MCAT.find(r=>['gig','label','kauf','lern'].includes(r[0])&&r[3].test(txt))||[])[0];
  if(!c)c=x.fa&&!MBOT.test(x.fa)?'pers':(x.fa?'upd':'sonst');
@@ -124,10 +124,10 @@ const mShort=a=>String(a||'').split('@')[0];
 function mailUnread(){const h=LOS.mailCache&&LOS.mailCache();if(!h)return 0;return h.accounts.reduce((s,a)=>s+a.mails.filter(mRecentUn).length,0)}
 function mAge(t){if(!t)return '';const d=new Date(t),td=new Date();const same=d.toDateString()==td.toDateString(),y=new Date(td);y.setDate(y.getDate()-1);
  const hm=pad(d.getHours())+':'+pad(d.getMinutes());return same?hm:d.toDateString()==y.toDateString()?'gestern '+hm:WD[d.getDay()]+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'}
-const mView=(()=>{let v;try{v=JSON.parse(localStorage.getItem('los-mview'))}catch(e){}return Object.assign({st:'neu',rg:'7',von:'',bis:''},v||{})})();
+const mView=(()=>{let v;try{v=JSON.parse(localStorage.getItem('los-mview'))}catch(e){}if(!v||v.v!==2)v={};return Object.assign({v:2,st:'alle',rg:'30',von:'',bis:''},v)})();
 const mSaveView=()=>{try{localStorage.setItem('los-mview',JSON.stringify(mView))}catch(e){}};
 let mQ='',mMore={};
-const MRG=[['heute','Heute'],['7','7 Tage'],['30','30 Tage'],['90','90 Tage'],['frei','Zeitraum …']];
+const MRG=[['heute','Heute'],['7','7 Tage'],['30','30 Tage'],['90','90 Tage'],['180','180 Tage'],['frei','Zeitraum …']];
 function mRange(){const n=new Date(),d0=new Date(n);d0.setHours(0,0,0,0);
  if(mView.rg=='heute')return[d0.getTime(),Infinity,1];
  if(mView.rg=='frei'){const f=mView.von?P(mView.von).getTime():0;let t=Infinity;if(mView.bis){const b=P(mView.bis);t=new Date(b.getFullYear(),b.getMonth(),b.getDate()+1).getTime()}return[f,t,f?Math.ceil((Date.now()-f)/864e5):9999]}
@@ -164,11 +164,10 @@ function mRes(h,A){
  const hit=x=>!qs.length||qs.every(w=>((x.t||'')+' '+(x.from||'')+' '+(x.fa||'')+' '+(x.txt||'')+' '+(x.when||'')).toLowerCase().includes(w));
  const inR=x=>x.at>=from&&x.at<to;
  const stOk=x=>mView.st=='alle'||(mView.st=='neu'?x.un:!x.un);
- const M=sel.flatMap(a=>a.mails.map(x=>tag(x,a))).filter(x=>inR(x)&&stOk(x)&&hit(x)).sort((x,y)=>y.at-x.at);
- const N=sel.flatMap(a=>a.news.map(x=>tag(x,a))).filter(x=>inR(x)&&stOk(x)&&hit(x)).sort((x,y)=>y.at-x.at);
+ const M=sel.flatMap(a=>a.mails.map(x=>tag(x,a)).concat(a.news.map(x=>Object.assign(tag(x,a),{_nl:1})))).filter(x=>inR(x)&&stOk(x)&&hit(x)).sort((x,y)=>y.at-x.at);
  const T=sel.flatMap(a=>a.dates.map(x=>tag(x,a))).filter(hit).sort((x,y)=>y.at-x.at);
  const short=sel.filter(a=>(a.days||14)<span);
- const shortTxt=short.map(a=>esc(mShort(a.addr))+': nur '+(a.days||14)+' Tage'+((a.days||14)<=14&&!a.live?' (mehr ab Mail-Skript Version 2)':'')).join(' · ');
+ const shortTxt=short.map(a=>esc(mShort(a.addr))+': nur '+(a.days||14)+' Tage'+((a.days||14)<=14&&!a.live?' (mehr ab Mail-Skript Version 3)':'')).join(' · ');
  const chip=a=>`<span class="macc" style="--c:${a.c}"><i></i>${esc(mShort(a.addr))}</span>`;
  const row=x=>`<${x.link?'a':'div'} class="mrow ${x.un?'un':''}"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''} data-live="${x.a.live&&x.un&&x.id?esc(x.id):''}">
   <div class="mhd">${mAcc=='all'?chip(x.a):''}<b>${esc(x.from)}</b><code>${mAge(x.at)}</code></div>
@@ -187,8 +186,6 @@ function mRes(h,A){
   <p class="sub" style="margin:8px 0 0">Automatisch erkannt (letzte 14 Tage) – nicht alles ist ein echter Termin. Sag Claude, was ins Life OS soll.</p></div></div>`:''}
  <div class="card mcard ${mFold.p?'shut':''}"><h2 data-mf="p"><span><i class="ico" style="--c:var(--h-leben)">✉</i>Posteingang</span><span class="r">${M.length} ${stTxt} · ${esc(rgTxt.replace(' …',''))} <span class="chev">▸</span></span></h2>
   <div class="mbody">${grp('p',M,row)||`<div class="empty">${empty}</div>`}</div></div>
- <div class="card mcard ${mFold.n?'shut':''}" style="margin-top:12px"><h2 data-mf="n"><span><i class="ico" style="--c:var(--h-warten)">📰</i>Newsletter &amp; Werbung</span><span class="r">${N.length} <span class="chev">▸</span></span></h2>
-  <div class="mbody mlist">${rows('news',N,row)||`<div class="empty">${empty}</div>`}</div></div>
  <div class="mfoot">${A.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.addr)} · ${a.live?'live':'Stand'} ${esc(a.upd||'')} · ${a.days||14} Tage</span>`).join('')}${(h.errors||[]).map(e=>`<span class="merr">⚠ ${esc(e)}</span>`).join('')}</div>`;
  box.querySelectorAll('[data-mg]').forEach(el=>el.onclick=()=>{const k=el.dataset.mg,g=el.closest('.mgrp'),now=!g.classList.contains('shut');mFold.g[k]=now?1:0;mSaveFold();g.classList.toggle('shut',now)});
  box.querySelectorAll('[data-mf]').forEach(el=>el.onclick=()=>{const k=el.dataset.mf;mFold[k]=mFold[k]?0:1;mSaveFold();el.closest('.mcard').classList.toggle('shut',!!mFold[k])});
@@ -199,7 +196,7 @@ let mLoading=false,mRedraw=false;
 setInterval(()=>{if(mRedraw&&view=='mails'&&!$('ov').classList.contains('on')&&!(document.activeElement&&document.activeElement.id=='mq')){mRedraw=false;vMails(false)}},1000);
 function mailLoad(force){if(mLoading||!LOS.mailHub||!(LOS.hasTok&&LOS.hasTok()))return;mLoading=true;const msg=t=>{const e=$('mmsg');if(e)e.textContent=t;else if(view=='mails'&&!LOS.mailCache())$('v').innerHTML=`<div class="card"><div class="empty">${esc(t)}</div></div>`};msg(force?'Lade alle Konten …':'');
  const before=JSON.stringify(LOS.mailCache&&LOS.mailCache());
- LOS.mailHub(force,t=>msg(t)).then(h=>{mLoading=false;if(view!='mails')return;const ch=JSON.stringify(h)!=before;if(ch||force){const typing=document.activeElement&&document.activeElement.id=='mq';if(!$('ov').classList.contains('on')&&!typing)vMails(false);else mRedraw=true;if(force)msg('✓ Aktuell')}})
+ LOS.mailHub(force,(t,partial)=>{if(partial)mRedraw=true;else msg(t)}).then(h=>{mLoading=false;if(view!='mails')return;const ch=JSON.stringify(h)!=before;if(ch||force){const typing=document.activeElement&&document.activeElement.id=='mq';if(!$('ov').classList.contains('on')&&!typing)vMails(false);else mRedraw=true;if(force)msg('✓ Aktuell')}})
  .catch(e=>{mLoading=false;msg(e&&e.auth?'Google-Verbindung abgelaufen – bitte oben bei ☁ neu verbinden':e&&/VAULT/.test(e.code||'')?'Vault nicht gefunden – oben bei ☁ nachsehen':'Mails konnten nicht geladen werden: '+((e&&e.message)||e))})}
 
 /* ---------- Farben (Farbwähler) ---------- */
