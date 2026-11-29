@@ -175,7 +175,7 @@
       tc.requestAccessToken({ prompt: LS.get('email', '') ? '' : 'consent' });
     });
   }
-  function logout() { if (tok && window.google && google.accounts) try { google.accounts.oauth2.revoke(tok.t) } catch (e) { } tok = null; LS.del('tok'); setStatus('login') }
+  function logout() { if (tok && window.google && google.accounts) try { google.accounts.oauth2.revoke(tok.t) } catch (e) { } tok = null; LS.del('tok'); LS.del('mhub'); LS.del('mailDir'); setStatus('login') }
   class AuthErr extends Error { constructor() { super('Google-Verbindung abgelaufen'); this.auth = true } }
   async function api(url, opt = {}) {
     if (!hasTok()) throw new AuthErr();
@@ -348,6 +348,112 @@
     return changed;
   }
 
+  /* ---------- Mail-Zentrale: alle Konten ----------
+     Tingeltangel-Gmail direkt über die Gmail-API, die anderen Konten über die Notizen
+     „Mail-Eingang – <adresse>.md“, die das Google-Skript im Vault-Ordner „Mail-Eingang“ schreibt.
+     Bleibt nur auf dem Gerät (kommt nicht in life-os.json). */
+  const MH_EVERY = 10 * 60000;
+  const MON = 'januar|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember';
+  const DATE_RX = new RegExp('\\b\\d{1,2}\\.\\d{1,2}\\.(?:\\d{2,4})?(?!\\d)|\\b\\d{1,2}\\.\\s?(?:' + MON + ')(?:\\s\\d{4})?|\\b\\d{4}-\\d{2}-\\d{2}\\b', 'gi');
+  const DUE_RX = /frist|deadline|fällig|spätestens|bis zum|termin|einladung|invitation|anmeldeschluss|läuft ab|expires/i;
+  const SEC_RX = /sicherheitswarnung|security alert|neue anmeldung|new sign.?in|passwort|password|bestätigungscode|verification code|verifizier|zwei.?faktor|2fa/i;
+  const mask = t => String(t || '').replace(/https?:\/\/\S+/g, '[Link]').replace(/\b\d{4,8}\b(?![.,]\d)/g, z => /^(19|20)\d\d$/.test(z) ? z : '••••');
+  /* „29.11. 23:32“ → Zeitstempel (Jahr erraten: liegt der Tag in der Zukunft, ist es letztes Jahr) */
+  function stamp(s) {
+    const m = String(s || '').match(/(\d{1,2})\.(\d{1,2})\.\s*(\d{1,2}):(\d{2})/); if (!m) return 0;
+    const n = new Date(); let d = new Date(n.getFullYear(), +m[2] - 1, +m[1], +m[3], +m[4]);
+    if (d - n > 2 * 864e5) d = new Date(n.getFullYear() - 1, +m[2] - 1, +m[1], +m[3], +m[4]);
+    return d.getTime();
+  }
+  const safeUrl = u => /^https:\/\/mail\.google\.com\//.test(u || '') ? u : '';
+  const nameOf = f => (String(f || '').replace(/<[^>]*>/, '').replace(/"/g, '').trim()) || String(f || '').replace(/[<>]/g, '');
+  function parseMailNote(txt) {
+    const L = String(txt || '').split(/\r?\n/), acc = { addr: '', upd: '', mails: [], news: [], dates: [] };
+    let sec = '', cur = null;
+    for (const raw of L) {
+      const l = raw.trimEnd();
+      let m;
+      if ((m = l.match(/^konto:\s*(.+)$/))) { acc.addr = m[1].trim(); continue }
+      if ((m = l.match(/^aktualisiert:\s*(.+)$/))) { acc.upd = m[1].trim(); continue }
+      if (/^## /.test(l)) { sec = /⏰|Termin/.test(l) ? 't' : /📥|^## Mails/.test(l) ? 'm' : /📰|Newsletter/.test(l) ? 'n' : ''; cur = null; continue }
+      if (sec === 't' && (m = l.match(/^- (?:\*\*(.+?)\*\* – )?(.+) \(von (.+), (\d{1,2}\.\d{1,2}\. \d{1,2}:\d{2})\) · \[öffnen\]\((.+)\)\s*$/))) {
+        acc.dates.push({ when: m[1] || '', t: m[2], from: nameOf(m[3]), at: stamp(m[4]), link: safeUrl(m[5]) }); continue
+      }
+      if (sec === 'm') {
+        if ((m = l.match(/^### (🔵 )?(\d{1,2}\.\d{1,2}\. \d{1,2}:\d{2}) · (.+)$/))) { cur = { un: !!m[1], at: stamp(m[2]), from: nameOf(m[3]), t: '', lab: '', link: '', txt: '' }; acc.mails.push(cur); continue }
+        if (cur && !cur.t && (m = l.match(/^\*\*(.*)\*\*(?: · (.*?))? · \[öffnen\]\((.+)\)\s*$/))) { cur.t = m[1] || '(ohne Betreff)'; cur.lab = (m[2] || '').trim(); cur.link = safeUrl(m[3]); continue }
+        if (cur && /^> /.test(l)) { cur.txt = (cur.txt ? cur.txt + ' ' : '') + l.slice(2); continue }
+      }
+      if (sec === 'n' && (m = l.match(/^- (🔵 )?(\d{1,2}\.\d{1,2}\. \d{1,2}:\d{2}) · (.+)$/))) {
+        const r = m[3], cut = r.indexOf('> – ') >= 0 ? r.indexOf('> – ') + 1 : r.indexOf(' – ');
+        acc.news.push({ un: !!m[1], at: stamp(m[2]), from: nameOf(cut > 0 ? r.slice(0, cut) : r), t: cut > 0 ? r.slice(cut).replace(/^\s*– /, '') : '', lab: '📰 Newsletter', link: '', txt: '' });
+      }
+    }
+    acc.mails.forEach(x => { if (!x.t) x.t = '(ohne Betreff)' });
+    return acc;
+  }
+  async function ownGmail(old) {
+    const me = LS.get('email', '') || 'tingeltangel.nchtl@gmail.com';
+    const q = 'in:inbox newer_than:14d -in:spam -in:trash';
+    const list = await (await api(GM + '/threads?maxResults=40&q=' + encodeURIComponent(q))).json();
+    const cache = new Map(((old && old.mails) || []).concat((old && old.news) || []).filter(x => x.id).map(x => [x.id, x]));
+    const acc = { addr: me, upd: '', live: true, mails: [], news: [], dates: [] };
+    for (const t of (list.threads || [])) {
+      let x = cache.get(t.id);
+      if (!x || x.h !== t.historyId) {
+        const th = await (await api(GM + '/threads/' + t.id + '?format=metadata&metadataHeaders=From&metadataHeaders=Subject')).json();
+        const msgs = th.messages || []; if (!msgs.length) continue;
+        const first = msgs[0], last = msgs[msgs.length - 1], H = (mm, n) => (((mm.payload || {}).headers || []).find(h => h.name === n) || {}).value || '';
+        const labs = new Set(msgs.flatMap(mm => mm.labelIds || []));
+        const t0 = H(first, 'Subject') || '(ohne Betreff)', from = H(last, 'From');
+        const sec = SEC_RX.test(t0 + ' ' + from);
+        const news = ['CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS'].some(c => labs.has(c));
+        x = { id: t.id, h: t.historyId, at: +last.internalDate, from: nameOf(from), t: t0, un: labs.has('UNREAD'), news, star: labs.has('STARRED'),
+          lab: sec ? '🔐 Konten & Sicherheit' : news ? '📰 Newsletter' : labs.has('IMPORTANT') ? '⭐ Wichtig' : '',
+          txt: sec ? '' : mask(String(t.snippet || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')).slice(0, 400),
+          link: 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(me) + '#all/' + t.id };
+      }
+      (x.news ? acc.news : acc.mails).push(x);
+      if (!x.news && !/Sicherheit/.test(x.lab)) {
+        const s = x.t + ' ' + x.txt, d = (s.match(DATE_RX) || []).filter((v, i, a) => a.indexOf(v) === i);
+        if (d.length || DUE_RX.test(s)) acc.dates.push({ when: d.join(', '), t: x.t, from: x.from, at: x.at, link: x.link });
+      }
+    }
+    const n = new Date(), p = v => String(v).padStart(2, '0');
+    acc.upd = p(n.getDate()) + '.' + p(n.getMonth() + 1) + '.' + n.getFullYear() + ' ' + p(n.getHours()) + ':' + p(n.getMinutes());
+    return acc;
+  }
+  let mhBusy = null;
+  function mailHub(force) {
+    const old = LS.get('mhub', null);
+    if (!force && old && Date.now() - (old.at || 0) < MH_EVERY) return Promise.resolve(old);
+    if (mhBusy) return mhBusy;
+    mhBusy = (async () => {
+      const m = await ids(), out = { at: Date.now(), accounts: [], errors: [] };
+      const prev = old && (old.accounts || []).find(a => a.live);
+      try { out.accounts.push(await ownGmail(prev)) } catch (e) { if (e.auth) throw e; out.errors.push('Tingeltangel-Gmail: ' + (e.message || e)); if (prev) out.accounts.push(prev) }
+      try {
+        let fid = LS.get('mailDir', null);
+        if (!fid) { const f = await find(`name='Mail-Eingang' and mimeType='application/vnd.google-apps.folder' and '${m.vault}' in parents and trashed=false`); fid = f.length ? f[0].id : null; if (fid) LS.set('mailDir', fid) }
+        if (fid) {
+          let fs; try { fs = await find(`'${fid}' in parents and trashed=false and name contains 'Mail-Eingang'`) } catch (e) { if (e.status === 404) LS.del('mailDir'); throw e }
+          if (!fs.some(f => /^Mail-Eingang – .+\.md$/.test(f.name))) { LS.del('mailDir'); out.errors.push('Im Ordner „Mail-Eingang“ liegen gerade keine Notizen') }
+          const keep = new Map(((old && old.accounts) || []).filter(a => a.fid).map(a => [a.fid, a]));
+          for (const f of fs.filter(f => /^Mail-Eingang – .+\.md$/.test(f.name)).sort((a, b) => a.name.localeCompare(b.name))) {
+            const k = keep.get(f.id);
+            if (k && k.mod === f.modifiedTime) { out.accounts.push(k); continue }
+            try { const a = parseMailNote(await download(f.id)); a.fid = f.id; a.mod = f.modifiedTime; if (!a.addr) a.addr = f.name.replace(/^Mail-Eingang – |\.md$/g, ''); out.accounts.push(a) }
+            catch (e) { if (e.auth) throw e; out.errors.push(f.name + ': ' + (e.message || e)); if (k) out.accounts.push(k) }
+          }
+        } else out.errors.push('Kein Ordner „Mail-Eingang“ im Vault gefunden');
+      } catch (e) { if (e.auth) throw e; out.errors.push('Mail-Eingang: ' + (e.message || e)) }
+      LS.set('mhub', out);
+      return out;
+    })().finally(() => { mhBusy = null });
+    return mhBusy;
+  }
+  async function gmailOpenRead(id) { await gmailMarkRead([id]); const h = LS.get('mhub', null); if (h) { h.accounts.forEach(a => a.live && a.mails.concat(a.news).forEach(x => { if (x.id === id) x.un = false })); LS.set('mhub', h) } }
+
   /* ---------- Abgleich ---------- */
   let state = 'idle', detail = '', syncing = false, again = false, tmr = null, pending = null;
   function setStatus(s, d) { state = s; detail = d || ''; try { document.body.dataset.st = s } catch (e) { } const b = document.getElementById('cld'); if (b) b.innerHTML = badge(); if (panelOpen()) LOS.panel(true) }
@@ -474,6 +580,7 @@
   window.LOS = {
     cfg: CFG, data: LS.get('data', null), hooks: null, started: false,
     changed, sync, login, trySilent, logout, badge, panel, gmailMarkRead, queueRead, setStatus,
+    mailHub, mailCache: () => LS.get('mhub', null), gmailOpenRead, _parseMailNote: parseMailNote,
     _merge3: merge3, _eq: eq, hasTok
   };
 })();

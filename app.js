@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='14 (26.11. 13:40)';
+const APPV='15 (30.11. Mails)';
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -53,16 +53,17 @@ const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"
  design:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 000 18z" fill="currentColor"/></svg>',
  cloud:'<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 00.5-8 6 6 0 00-11.5 1.5A3.3 3.3 0 007 18z"/></svg>',
  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+ mails:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>',
  bolt:'<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>'};
-const PAGE={todos:['To-dos','Alles Offene nach Priorität – abhaken, bearbeiten, neu eintragen.'],kalender:['Kalender','Termine, Gigs und deine Schichten im Überblick.'],finanzen:['Finanzen','Was reinkommt, was rausgeht – und was im Monat bleibt.'],musik:['Musik','Tingeltangel: Zahlen, Releases und alles rund ums Studio.'],projekte:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.'],ideen:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.']};
+const PAGE={todos:['To-dos','Alles Offene nach Priorität – abhaken, bearbeiten, neu eintragen.'],kalender:['Kalender','Termine, Gigs und deine Schichten im Überblick.'],finanzen:['Finanzen','Was reinkommt, was rausgeht – und was im Monat bleibt.'],musik:['Musik','Tingeltangel: Zahlen, Releases und alles rund ums Studio.'],projekte:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.'],mails:['Mails','Alle deine Gmail-Konten an einem Ort.'],ideen:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.']};
 function render(){
  const h=new Date().getHours(),gr=h<5?'Gute Nacht':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Gute Nacht';
  const st=shift(T0),S=SH[st]||SH.frei,tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
  const nx=D.events.filter(e=>days(e.d)>=0&&e.gig).sort((a,b)=>a.d.localeCompare(b.d))[0];
- const views=[['start','Home'],['todos','To-dos'],['kalender','Kalender'],['finanzen','Finanzen'],['musik','Musik'],['projekte','Projekte']];
+ const views=[['start','Home'],['todos','To-dos'],['kalender','Kalender'],['finanzen','Finanzen'],['musik','Musik'],['mails','Mails'],['projekte','Projekte']];
  if(!views.some(v=>v[0]==view)&&view!='ideen')view='start';
  const o=open(),hi=o.filter(x=>x.p==1).length,cur=view=='ideen'?'projekte':view,psearch=(view=='projekte'||view=='ideen');
- const cnt={todos:o.length,projekte:(D.projects||[]).filter(p=>p.st=='läuft').length,kalender:D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7).length};
+ const cnt={todos:o.length,projekte:(D.projects||[]).filter(p=>p.st=='läuft').length,kalender:D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7).length,mails:mailUnread()};
  const gigName=nx?esc(nx.t.split(/[,–(]/)[0].trim()):'';
  const hero=view=='start'?`<section class="hero"><div class="hlab">Heute · ${WDL[TODAY.getDay()]}, ${pad(TODAY.getDate())}.${pad(TODAY.getMonth()+1)}.</div>
   <h1>${gr}, Kevin.</h1>
@@ -86,11 +87,55 @@ function render(){
  if($('hrev'))$('hrev').onclick=reviewSheet;if($('hcap'))$('hcap').onclick=()=>{$('qi').focus()};
  if($('qi')){$('qb').onclick=quick;$('qi').onkeydown=e=>{if(e.key=='Enter')quick();if(e.key=='Escape')e.target.blur()}}
  if($('pq')){$('pq').oninput=e=>{pq=e.target.value;projSug()};$('pq').onfocus=projSug;$('pq').onblur=()=>setTimeout(()=>{const bx=$('psug');if(bx)bx.style.display='none'},150);$('pq').onkeydown=e=>{if(e.key=='Escape'){pq='';e.target.value='';projSug();e.target.blur()}}}
- ({start:vStart,todos:vTodos,kalender:vCal,finanzen:vFin,musik:vMusik,projekte:vProj,ideen:vProj})[view]();
+ ({start:vStart,todos:vTodos,kalender:vCal,finanzen:vFin,musik:vMusik,mails:vMails,projekte:vProj,ideen:vProj})[view]();
 }
 addEventListener('keydown',e=>{if($('ov').classList.contains('on'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='k'){const f=$('qi')||$('pq');if(f){e.preventDefault();f.focus();f.select()}}});
 window.onhashchange=()=>{view=(location.hash||'#start').slice(1);render();window.scrollTo(0,0)};
 
+
+/* ---------- Mails: alle Gmail-Konten ---------- */
+const MCOL=['#ff4f9a','#33c4ea','#f5c84c','#3ddc84','#9b7bff','#ff8a5c','#2fd4c0','#e39ab8'];
+let mAcc='all',mUn=false,mNews=false;
+const mShort=a=>String(a||'').split('@')[0];
+function mailUnread(){const h=LOS.mailCache&&LOS.mailCache();if(!h)return 0;return h.accounts.reduce((s,a)=>s+a.mails.filter(x=>x.un).length,0)}
+function mAge(t){if(!t)return '';const d=new Date(t),td=new Date();const same=d.toDateString()==td.toDateString(),y=new Date(td);y.setDate(y.getDate()-1);
+ const hm=pad(d.getHours())+':'+pad(d.getMinutes());return same?hm:d.toDateString()==y.toDateString()?'gestern '+hm:WD[d.getDay()]+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'}
+function vMails(load){
+ const h=LOS.mailCache&&LOS.mailCache();
+ if(!h){$('v').innerHTML=`<div class="card"><div class="empty">${LOS.hasTok&&LOS.hasTok()?'Hole deine Mails aus allen Konten …':'Verbinde dich oben bei ☁ mit Google, dann erscheinen hier die Mails aus allen Konten.'}</div></div>`;if(load!==false)mailLoad(false);return}
+ const A=h.accounts.map((a,i)=>Object.assign({},a,{c:MCOL[i%MCOL.length],i}));
+ const sel=A.filter(a=>mAcc=='all'||a.addr==mAcc);
+ const tag=(x,a)=>Object.assign({},x,{a});
+ let M=sel.flatMap(a=>a.mails.map(x=>tag(x,a))).sort((x,y)=>y.at-x.at);if(mUn)M=M.filter(x=>x.un);
+ const N=sel.flatMap(a=>a.news.map(x=>tag(x,a))).sort((x,y)=>y.at-x.at);
+ const T=sel.flatMap(a=>a.dates.map(x=>tag(x,a))).sort((x,y)=>y.at-x.at);
+ const un=a=>a.mails.filter(x=>x.un).length;
+ const chip=a=>`<span class="macc" style="--c:${a.c}"><i></i>${esc(mShort(a.addr))}</span>`;
+ const row=x=>`<${x.link?'a':'div'} class="mrow ${x.un?'un':''}"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''} data-live="${x.a.live&&x.un&&x.id?esc(x.id):''}">
+  <div class="mhd">${mAcc=='all'?chip(x.a):''}<b>${esc(x.from)}</b><code>${mAge(x.at)}</code></div>
+  <span class="msub">${x.un?'<em class="dot"></em>':''}${esc(x.t)}</span>
+  ${x.txt?`<small>${esc(x.txt)}</small>`:''}${x.lab?`<span class="chip">${esc(x.lab)}</span>`:''}</${x.link?'a':'div'}>`;
+ $('v').innerHTML=`<div class="ftabs mtabs"><button data-acc="all" class="${mAcc=='all'?'on':''}">Alle <em>${A.reduce((s,a)=>s+un(a),0)||''}</em></button>${A.map(a=>`<button data-acc="${esc(a.addr)}" class="${mAcc==a.addr?'on':''}" title="${esc(a.addr)}"><i style="background:${a.c}"></i>${esc(mShort(a.addr))}${un(a)?` <em>${un(a)}</em>`:''}</button>`).join('')}</div>
+ <div class="mbar"><button class="btn g s ${mUn?'on':''}" id="mun">${mUn?'✓ ':''}Nur ungelesene</button><button class="btn g s" id="mre">↻ Neu laden</button><span class="hint" id="mmsg"></span></div>
+ ${T.length?`<div class="card" style="margin-bottom:12px"><h2><span><i class="ico" style="--c:var(--h-kalender)">⏰</i>Mögliche Termine &amp; Fristen</span><span class="r">${T.length}</span></h2>
+  ${T.slice(0,8).map(x=>`<${x.link?'a':'div'} class="mrow"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}><div class="mhd">${mAcc=='all'?chip(x.a):''}<b>${esc(x.when||'Frist')}</b><code>${mAge(x.at)}</code></div><span class="msub">${esc(x.t)}</span><small>von ${esc(x.from)}</small></${x.link?'a':'div'}>`).join('')}
+  ${T.length>8?`<div class="more" style="cursor:default">+ ${T.length-8} weitere</div>`:''}<p class="sub" style="margin:8px 0 0">Automatisch erkannt – nicht alles ist ein echter Termin. Sag Claude, was ins Life OS soll.</p></div>`:''}
+ <div class="card"><h2><span><i class="ico" style="--c:var(--h-leben)">✉</i>Posteingang</span><span class="r">${M.length} Mails · 14 Tage</span></h2>
+  <div class="mlist">${M.map(row).join('')||`<div class="empty">${mUn?'Alles gelesen ✓':'Keine Mails in den letzten 14 Tagen.'}</div>`}</div></div>
+ <div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-warten)">📰</i>Newsletter &amp; Werbung</span><button id="mnw">${mNews?'Zuklappen':N.length+' anzeigen'}</button></h2>
+  ${mNews?`<div class="mlist">${N.map(row).join('')||'<div class="empty">Keine.</div>'}</div>`:`<p class="sub" style="margin:0">${N.length} Newsletter ausgeblendet${N.filter(x=>x.un).length?' · '+N.filter(x=>x.un).length+' ungelesen':''}.</p>`}</div>
+ <div class="mfoot">${A.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.addr)} · ${a.live?'live':'Stand'} ${esc(a.upd||'')}</span>`).join('')}${(h.errors||[]).map(e=>`<span class="merr">⚠ ${esc(e)}</span>`).join('')}</div>`;
+ document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{mAcc=b.dataset.acc;vMails(false)});
+ $('mun').onclick=()=>{mUn=!mUn;vMails(false)};$('mnw').onclick=()=>{mNews=!mNews;vMails(false)};$('mre').onclick=()=>mailLoad(true);
+ document.querySelectorAll('[data-live]').forEach(a=>{if(a.dataset.live)a.addEventListener('click',()=>{LOS.gmailOpenRead(a.dataset.live).then(()=>{if(view=='mails')vMails(false)}).catch(()=>{})})});
+ if(load!==false)mailLoad(false);
+}
+let mLoading=false,mRedraw=false;
+setInterval(()=>{if(mRedraw&&view=='mails'&&!$('ov').classList.contains('on')){mRedraw=false;vMails(false)}},1000);
+function mailLoad(force){if(mLoading||!LOS.mailHub||!(LOS.hasTok&&LOS.hasTok()))return;mLoading=true;const msg=t=>{const e=$('mmsg');if(e)e.textContent=t;else if(view=='mails'&&!LOS.mailCache())$('v').innerHTML=`<div class="card"><div class="empty">${esc(t)}</div></div>`};msg(force?'Lade alle Konten …':'');
+ const before=JSON.stringify(LOS.mailCache&&LOS.mailCache());
+ LOS.mailHub(force).then(h=>{mLoading=false;if(view!='mails')return;const ch=JSON.stringify(h)!=before;if(ch||force){if(!$('ov').classList.contains('on'))vMails(false);else mRedraw=true;if(force)msg('✓ Aktuell')}})
+ .catch(e=>{mLoading=false;msg(e&&e.auth?'Google-Verbindung abgelaufen – bitte oben bei ☁ neu verbinden':e&&/VAULT/.test(e.code||'')?'Vault nicht gefunden – oben bei ☁ nachsehen':'Mails konnten nicht geladen werden: '+((e&&e.message)||e))})}
 
 /* ---------- Farben (Farbwähler) ---------- */
 const DEF={bg:'#040a0e',panel:'#0e161b',item:'#121c22',line:'#1c2a30',br:'#3b4b53',tx:'#e8f1f4',mu:'#5d7178',cy:'#4db7df',cy2:'#87b8a8',amb:'#e6c273',ok:'#4fae6e',p1:'#d97a7a',p2:'#8fd1b4',p3:'#7fb8e6',
