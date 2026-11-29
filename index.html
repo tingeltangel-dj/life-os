@@ -285,6 +285,10 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 .mfoot{display:flex;flex-direction:column;gap:4px;margin:14px 2px 0;font-size:11px;color:var(--mu)}.mfoot span{display:flex;align-items:center;gap:6px}.mfoot i{width:6px;height:6px;border-radius:50%;display:inline-block}.mfoot .merr{color:var(--p1)}
 @media(max-width:860px){.tabbar a span{font-size:9.5px}}
 .mcard h2{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}.mcard h2 .r{display:inline-flex;align-items:center;gap:6px}.mcard:not(.shut) h2 .chev{transform:rotate(90deg)}.mcard.shut .mbody{display:none}.mcard.shut h2{margin-bottom:0}
+.mgrp{border-top:1px solid var(--line)}.mbody>.mgrp:first-child{border-top:0}
+.mgh{display:flex;align-items:center;gap:9px;padding:11px 2px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}.mgh i{font-style:normal;font-size:15px;width:20px;text-align:center}.mgh b{font-size:13.5px;font-weight:700;flex:1;min-width:0}
+.mgh em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--mu)}.mgh .mnew{font-size:10.5px;font-weight:700;color:var(--cy);border:1px solid color-mix(in srgb,var(--cy) 45%,transparent);border-radius:20px;padding:1px 7px}
+.mgrp:not(.shut) .mgh .chev{transform:rotate(90deg)}.mgrp.shut .mgb{display:none}.mgb{padding:0 0 6px 6px;border-left:2px solid var(--line);margin:0 0 8px 9px}.mgb .mrow{margin:0 -8px 0 0}
 /* Nexus-Graph (wie Obsidian) */
 .nxw{position:relative;margin:0 -6px -4px;border-radius:12px;overflow:hidden;background:radial-gradient(70% 60% at 50% 50%,color-mix(in srgb,var(--item) 70%,transparent),transparent 75%)}
 #nexus{touch-action:none;overscroll-behavior:contain;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -300,13 +304,13 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 <div id="gate" style="display:none"><div class="box"><img src="icon-192.png" alt=""><h1>Life <em>OS</em></h1>
 <p>Melde dich mit deinem Google-Konto an. Danach holt die App alles aus deinem Kevin-Vault und hält es dort aktuell.</p>
 <button id="gbtn">Mit Google verbinden</button><small id="gmsg"></small></div></div>
-<script src="config.js?v=16"></script>
-<script src="sync.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="sync.js?v=17"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=16";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=17";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';

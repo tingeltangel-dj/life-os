@@ -366,6 +366,7 @@
     return d.getTime();
   }
   const safeUrl = u => /^https:\/\/mail\.google\.com\//.test(u || '') ? u : '';
+  const addrOf = f => ((String(f || '').match(/<([^>]+)>/) || [, String(f || '')])[1] || '').trim().toLowerCase();
   const nameOf = f => (String(f || '').replace(/<[^>]*>/, '').replace(/"/g, '').trim()) || String(f || '').replace(/[<>]/g, '');
   function parseMailNote(txt) {
     const L = String(txt || '').split(/\r?\n/), acc = { addr: '', upd: '', mails: [], news: [], dates: [] };
@@ -377,16 +378,16 @@
       if ((m = l.match(/^aktualisiert:\s*(.+)$/))) { acc.upd = m[1].trim(); continue }
       if (/^## /.test(l)) { sec = /⏰|Termin/.test(l) ? 't' : /📥|^## Mails/.test(l) ? 'm' : /📰|Newsletter/.test(l) ? 'n' : ''; cur = null; continue }
       if (sec === 't' && (m = l.match(/^- (?:\*\*(.+?)\*\* – )?(.+) \(von (.+), (\d{1,2}\.\d{1,2}\. \d{1,2}:\d{2})\) · \[öffnen\]\((.+)\)\s*$/))) {
-        acc.dates.push({ when: m[1] || '', t: m[2], from: nameOf(m[3]), at: stamp(m[4]), link: safeUrl(m[5]) }); continue
+        acc.dates.push({ when: m[1] || '', t: m[2], from: nameOf(m[3]), fa: addrOf(m[3]), at: stamp(m[4]), link: safeUrl(m[5]) }); continue
       }
       if (sec === 'm') {
-        if ((m = l.match(/^### (🔵 )?(\d{1,2}\.\d{1,2}\. \d{1,2}:\d{2}) · (.+)$/))) { cur = { un: !!m[1], at: stamp(m[2]), from: nameOf(m[3]), t: '', lab: '', link: '', txt: '' }; acc.mails.push(cur); continue }
+        if ((m = l.match(/^### (🔵 )?(\d{1,2}\.\d{1,2}\. \d{1,2}:\d{2}) · (.+)$/))) { cur = { un: !!m[1], at: stamp(m[2]), from: nameOf(m[3]), fa: addrOf(m[3]), t: '', lab: '', link: '', txt: '' }; acc.mails.push(cur); continue }
         if (cur && !cur.t && (m = l.match(/^\*\*(.*)\*\*(?: · (.*?))? · \[öffnen\]\((.+)\)\s*$/))) { cur.t = m[1] || '(ohne Betreff)'; cur.lab = (m[2] || '').trim(); cur.link = safeUrl(m[3]); continue }
         if (cur && /^> /.test(l)) { cur.txt = (cur.txt ? cur.txt + ' ' : '') + l.slice(2); continue }
       }
       if (sec === 'n' && (m = l.match(/^- (🔵 )?(\d{1,2}\.\d{1,2}\. \d{1,2}:\d{2}) · (.+)$/))) {
         const r = m[3], cut = r.indexOf('> – ') >= 0 ? r.indexOf('> – ') + 1 : r.indexOf(' – ');
-        acc.news.push({ un: !!m[1], at: stamp(m[2]), from: nameOf(cut > 0 ? r.slice(0, cut) : r), t: cut > 0 ? r.slice(cut).replace(/^\s*– /, '') : '', lab: '📰 Newsletter', link: '', txt: '' });
+        acc.news.push({ un: !!m[1], at: stamp(m[2]), from: nameOf(cut > 0 ? r.slice(0, cut) : r), fa: addrOf(cut > 0 ? r.slice(0, cut) : r), t: cut > 0 ? r.slice(cut).replace(/^\s*– /, '') : '', lab: '📰 Newsletter', link: '', txt: '' });
       }
     }
     acc.mails.forEach(x => { if (!x.t) x.t = '(ohne Betreff)' });
@@ -400,7 +401,7 @@
     const acc = { addr: me, upd: '', live: true, mails: [], news: [], dates: [] };
     for (const t of (list.threads || [])) {
       let x = cache.get(t.id);
-      if (!x || x.h !== t.historyId) {
+      if (!x || x.h !== t.historyId || x.v !== 2) {
         const th = await (await api(GM + '/threads/' + t.id + '?format=metadata&metadataHeaders=From&metadataHeaders=Subject')).json();
         const msgs = th.messages || []; if (!msgs.length) continue;
         const first = msgs[0], last = msgs[msgs.length - 1], H = (mm, n) => (((mm.payload || {}).headers || []).find(h => h.name === n) || {}).value || '';
@@ -408,7 +409,7 @@
         const t0 = H(first, 'Subject') || '(ohne Betreff)', from = H(last, 'From');
         const sec = SEC_RX.test(t0 + ' ' + from);
         const news = ['CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS'].some(c => labs.has(c));
-        x = { id: t.id, h: t.historyId, at: +last.internalDate, from: nameOf(from), t: t0, un: labs.has('UNREAD'), news, star: labs.has('STARRED'),
+        x = { v: 2, id: t.id, h: t.historyId, at: +last.internalDate, from: nameOf(from), fa: addrOf(from), t: t0, un: labs.has('UNREAD'), news, star: labs.has('STARRED'),
           lab: sec ? '🔐 Konten & Sicherheit' : news ? '📰 Newsletter' : labs.has('IMPORTANT') ? '⭐ Wichtig' : '',
           txt: sec ? '' : mask(String(t.snippet || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')).slice(0, 400),
           link: 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(me) + '#all/' + t.id };
@@ -416,7 +417,7 @@
       (x.news ? acc.news : acc.mails).push(x);
       if (!x.news && !/Sicherheit/.test(x.lab)) {
         const s = x.t + ' ' + x.txt, d = (s.match(DATE_RX) || []).filter((v, i, a) => a.indexOf(v) === i);
-        if (d.length || DUE_RX.test(s)) acc.dates.push({ when: d.join(', '), t: x.t, from: x.from, at: x.at, link: x.link });
+        if (d.length || DUE_RX.test(s)) acc.dates.push({ when: d.join(', '), t: x.t, from: x.from, fa: x.fa, at: x.at, link: x.link });
       }
     }
     const n = new Date(), p = v => String(v).padStart(2, '0');
@@ -425,11 +426,11 @@
   }
   let mhBusy = null;
   function mailHub(force) {
-    const old = LS.get('mhub', null);
+    let old = LS.get('mhub', null); if (old && old.ver !== 2) old = null;
     if (!force && old && Date.now() - (old.at || 0) < MH_EVERY) return Promise.resolve(old);
     if (mhBusy) return mhBusy;
     mhBusy = (async () => {
-      const m = await ids(), out = { at: Date.now(), accounts: [], errors: [] };
+      const m = await ids(), out = { ver: 2, at: Date.now(), accounts: [], errors: [] };
       const prev = old && (old.accounts || []).find(a => a.live);
       try { out.accounts.push(await ownGmail(prev)) } catch (e) { if (e.auth) throw e; out.errors.push('Tingeltangel-Gmail: ' + (e.message || e)); if (prev) out.accounts.push(prev) }
       try {
@@ -580,7 +581,7 @@
   window.LOS = {
     cfg: CFG, data: LS.get('data', null), hooks: null, started: false,
     changed, sync, login, trySilent, logout, badge, panel, gmailMarkRead, queueRead, setStatus,
-    mailHub, mailCache: () => LS.get('mhub', null), gmailOpenRead, _parseMailNote: parseMailNote,
+    mailHub, mailCache: () => { const h = LS.get('mhub', null); return h && h.ver === 2 ? h : null }, gmailOpenRead, _parseMailNote: parseMailNote,
     _merge3: merge3, _eq: eq, hasTok
   };
 })();
