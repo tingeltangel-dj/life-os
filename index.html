@@ -289,6 +289,14 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 .mgh{display:flex;align-items:center;gap:9px;padding:11px 2px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}.mgh i{font-style:normal;font-size:15px;width:20px;text-align:center}.mgh b{font-size:13.5px;font-weight:700;flex:1;min-width:0}
 .mgh em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--mu)}.mgh .mnew{font-size:10.5px;font-weight:700;color:var(--cy);border:1px solid color-mix(in srgb,var(--cy) 45%,transparent);border-radius:20px;padding:1px 7px}
 .mgrp:not(.shut) .mgh .chev{transform:rotate(90deg)}.mgrp.shut .mgb{display:none}.mgb{padding:0 0 6px 6px;border-left:2px solid var(--line);margin:0 0 8px 9px}.mgb .mrow{margin:0 -8px 0 0}
+.mtool{display:flex;flex-direction:column;gap:9px;margin:0 0 12px}
+.msrch{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 12px;height:42px}.msrch i{width:16px;height:16px;color:var(--mu);display:grid;flex:none}.msrch i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.msrch input{flex:1;min-width:0;border:0;background:none;color:var(--tx);font:inherit;font-size:14px;outline:none;padding:0}.msrch button{border:0;background:none;color:var(--mu);font-size:14px;cursor:pointer;padding:4px}
+.mrow2{display:flex;flex-wrap:wrap;gap:8px}.mseg{display:flex;gap:2px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:3px;overflow-x:auto;scrollbar-width:none;max-width:100%}.mseg::-webkit-scrollbar{display:none}
+.mseg button{border:0;background:none;color:var(--mu2);font:inherit;font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}.mseg button.on{background:var(--tx);color:var(--bg)}
+.mfrei{display:flex;flex-wrap:wrap;gap:10px}.mfrei label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mu2)}.mfrei input{background:var(--panel);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;color-scheme:dark}
+.mtool .mbar{margin:0}.mwarn{font-size:12px;color:var(--mu);margin:0 0 10px}
+.mmore{display:block;width:100%;margin:6px 0 2px;border:1px dashed var(--line);background:none;color:var(--mu2);font:inherit;font-size:12.5px;font-weight:600;padding:8px;border-radius:9px;cursor:pointer}.mmore:hover{color:var(--tx);border-color:var(--br)}
 /* Nexus-Graph (wie Obsidian) */
 .nxw{position:relative;margin:0 -6px -4px;border-radius:12px;overflow:hidden;background:radial-gradient(70% 60% at 50% 50%,color-mix(in srgb,var(--item) 70%,transparent),transparent 75%)}
 #nexus{touch-action:none;overscroll-behavior:contain;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -304,13 +312,13 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 <div id="gate" style="display:none"><div class="box"><img src="icon-192.png" alt=""><h1>Life <em>OS</em></h1>
 <p>Melde dich mit deinem Google-Konto an. Danach holt die App alles aus deinem Kevin-Vault und hält es dort aktuell.</p>
 <button id="gbtn">Mit Google verbinden</button><small id="gmsg"></small></div></div>
-<script src="config.js?v=17"></script>
-<script src="sync.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="sync.js?v=18"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=17";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=18";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';
