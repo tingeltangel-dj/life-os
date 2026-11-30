@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='21 (30.11. Mail-Links)';
+const APPV='22 (30.11. Konto-Filter)';
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -172,7 +172,7 @@ function vMails(load){
   <div class="mbar"><button class="btn g s" id="mre">↻ Neu laden</button><span class="hint" id="mmsg"></span></div></div>
  <div id="mres"></div>`;
  mRes(h,A);
- document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{mAcc=b.dataset.acc;mMore={};vMails(false)});
+ document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{mAcc=b.dataset.acc;mMore={};vMails(false);const r=$('mres');if(r&&innerWidth<700)r.scrollIntoView({behavior:'smooth',block:'start'})});
  document.querySelectorAll('#mst button').forEach(b=>b.onclick=()=>{mView.st=b.dataset.v;mSaveView();mMore={};vMails(false)});
  document.querySelectorAll('#mrg button').forEach(b=>b.onclick=()=>{mView.rg=b.dataset.v;if(b.dataset.v=='frei'&&!mView.von){const d=new Date(TODAY);d.setDate(d.getDate()-30);mView.von=iso(d);mView.bis=T0}mSaveView();mMore={};vMails(false)});
  if($('mvon')){$('mvon').onchange=e=>{mView.von=e.target.value;mSaveView();mRes(h,A)};$('mbis').onchange=e=>{mView.bis=e.target.value;mSaveView();mRes(h,A)}}
@@ -195,7 +195,7 @@ function mRes(h,A){
  const T=sel.flatMap(a=>a.dates.map(x=>Object.assign(tag(x,a),{_d:mNext(x.when)}))).filter(x=>x._d&&hit(x)&&!['sec','ign','deal','nl','upd','musik'].includes(mCat(x))&&(mCat(x)!='kauf'||/ticket|einlass|veranstaltung|event|konzert|festival|zahlungsinformation|zahlungserinnerung|fällig|frist/i.test(x.t||''))).sort((x,y)=>x._d-y._d)
   .filter((x,i,L)=>L.findIndex(y=>y.t==x.t&&+y._d==+x._d)==i);
  const short=sel.filter(a=>(a.days||14)<span);
- const old=short.filter(a=>!a.live&&(a.days||14)<=14),shortTxt=(old.length?`${old.length} Konten zeigen nur die letzten 14 Tage (${old.map(a=>esc(mShort(a.addr))).join(', ')}) – dafür fehlt dort noch das Mail-Skript Version 3.`:'')+short.filter(a=>!old.includes(a)).map(a=>' '+esc(mShort(a.addr))+': nur '+(a.days||14)+' Tage.').join('');
+ const old=short.filter(a=>!a.live&&(a.days||14)<=14),shortTxt=(old.length?`${old.length==1?'1 Konto zeigt':old.length+' Konten zeigen'} nur die letzten 14 Tage (${old.map(a=>esc(mShort(a.addr))).join(', ')}) – dafür fehlt dort noch das Mail-Skript Version 3.`:'')+short.filter(a=>!old.includes(a)).map(a=>' '+esc(mShort(a.addr))+': nur '+(a.days||14)+' Tage.').join('');
  const chip=a=>`<span class="macc" style="--c:${a.c}"><i></i>${esc(mShort(a.addr))}</span>`;
  const row=x=>`<${x.link?'a':'div'} class="mrow ${x.un?'un':''}"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''} data-live="${x.a.live&&x.un&&x.id?esc(x.id):''}">
   <div class="mhd">${mAcc=='all'?chip(x.a):''}<b>${esc(x.from)}</b><code>${mAge(x.at)}</code></div>
@@ -209,14 +209,18 @@ function mRes(h,A){
  const trow=x=>{const d=x._d,n=Math.round((d-new Date(new Date().toDateString()))/864e5);return `<${x.link?'a':'div'} class="mrow mt1"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}><b>${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}</b><span class="msub">${esc(x.t)}</span>${mAcc=='all'?chip(x.a):''}<code>${n==0?'heute':n==1?'morgen':'in '+n+' T.'}</code></${x.link?'a':'div'}>`};
  const rgTxt=(MRG.find(r=>r[0]==mView.rg)||[])[1]||'',stTxt={neu:'ungelesen',alle:'',gel:'gelesen'}[mView.st];
  const empty=q?'Nichts gefunden.':mView.st=='neu'?'Alles gelesen ✓':'Keine Mails in diesem Zeitraum.';
- box.innerHTML=`${short.length?`<p class="mwarn">ℹ ${shortTxt}</p>`:''}
+ const selA=A.find(a=>a.addr==mAcc);
+ box.innerHTML=`${selA?`<div class="mfilt" style="--c:${selA.c}"><i></i>Nur <b>${esc(selA.addr)}</b> · ${M.length} Mails<button id="mall">✕ Alle Konten</button></div>`:''}${short.length?`<p class="mwarn">ℹ ${shortTxt}</p>`:''}
  ${T.length?`<div class="card mcard ${mFold.t?'shut':''}" style="margin-bottom:12px"><h2 data-mf="t"><span><i class="ico" style="--c:var(--h-kalender)">⏰</i>Kommende Termine aus Mails</span><span class="r">${T.length} <span class="chev">▸</span></span></h2><div class="mbody mlist">${rows('t',T,trow,3)}
   <p class="sub" style="margin:8px 0 0">Nur kommende Termine aus den Mails (Belege und Werbung ausgeblendet). Sag Claude, was davon ins Life OS soll.</p></div></div>`:''}
- <div class="card mcard ${mFold.p?'shut':''}"><h2 data-mf="p"><span><i class="ico" style="--c:var(--h-leben)">✉</i>Posteingang</span><span class="r">${M.length} ${stTxt} · ${esc(rgTxt.replace(' …',''))} <span class="chev">▸</span></span></h2>
+ <div class="card mcard ${mFold.p?'shut':''}"><h2 data-mf="p"><span><i class="ico" style="--c:${selA?selA.c:'var(--h-leben)'}">✉</i>Posteingang${selA?' · '+esc(mShort(selA.addr)):''}</span><span class="r">${M.length} ${stTxt} · ${esc(rgTxt.replace(' …',''))} <span class="chev">▸</span></span></h2>
   <div class="mbody">${grp('p',M,row)||`<div class="empty">${empty}</div>`}</div></div>
  <div class="mfoot">${A.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.addr)} · ${a.live?'live':'Stand'} ${esc(a.upd||'')} · ${a.days||14} Tage</span>`).join('')}${(h.errors||[]).map(e=>`<span class="merr">⚠ ${esc(e)}</span>`).join('')}</div>`;
  box.querySelectorAll('[data-mg]').forEach(el=>el.onclick=()=>{const k=el.dataset.mg,g=el.closest('.mgrp'),now=!g.classList.contains('shut');mFold.g[k]=now?1:0;mSaveFold();g.classList.toggle('shut',now)});
  box.querySelectorAll('[data-mf]').forEach(el=>el.onclick=()=>{const k=el.dataset.mf;mFold[k]=mFold[k]?0:1;mSaveFold();el.closest('.mcard').classList.toggle('shut',!!mFold[k])});
+ const cnt=a=>a.mails.concat(a.news).filter(x=>inR(x)&&stOk(x)&&hit(x)).length;
+ document.querySelectorAll('.mtabs [data-acc]').forEach(b=>{const a=A.find(a=>a.addr==b.dataset.acc),n=a?cnt(a):A.reduce((s,a)=>s+cnt(a),0);let e=b.querySelector('em');if(!e){e=document.createElement('em');b.appendChild(e)}e.textContent=n||''});
+ if($('mall'))$('mall').onclick=()=>{mAcc='all';mMore={};vMails(false)};
  box.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{mMore[b.dataset.more]=1;mRes(h,A)});
  box.querySelectorAll('[data-live]').forEach(el=>{if(el.dataset.live)el.addEventListener('click',()=>{LOS.gmailOpenRead(el.dataset.live).then(()=>{if(view=='mails')mRedraw=true}).catch(()=>{})})});
 }
