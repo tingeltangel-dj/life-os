@@ -391,6 +391,8 @@
       }
     }
     acc.mails.forEach(x => { if (!x.t) x.t = '(ohne Betreff)' });
+    // Skript Version 1 schreibt Links ohne Konto → Gmail öffnet sonst immer das erste Konto
+    if (acc.addr) acc.mails.concat(acc.dates).forEach(x => { if (/^https:\/\/mail\.google\.com\/mail\?/.test(x.link || '')) x.link = x.link.replace('/mail?', '/mail/u/?authuser=' + encodeURIComponent(acc.addr) + '&') });
     return acc;
   }
   const MAIL_DAYS = 180, MAIL_MAX = 1500;
