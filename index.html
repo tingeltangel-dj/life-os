@@ -327,9 +327,7 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 .mgt em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--mu)}
 .mgt:hover{border-color:color-mix(in srgb,var(--c) 50%,var(--line))}
 .mgt.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--panel))}
-.mggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:12px;align-items:start}
-.mggrid.one{grid-template-columns:1fr}
-@media(max-width:760px){.mggrid{grid-template-columns:1fr}.mgtiles{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.mgt{min-width:96px;padding:8px 10px}.mgt i{font-size:17px}}
+.mggrid{display:flex;flex-direction:column;gap:12px}
 .mnew{white-space:nowrap}
 </style></head><body>
 <canvas id="stars"></canvas><div class="floor"></div>
@@ -338,13 +336,13 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 <div id="gate" style="display:none"><div class="box"><img src="icon-192.png" alt=""><h1>Life <em>OS</em></h1>
 <p>Melde dich mit deinem Google-Konto an. Danach holt die App alles aus deinem Kevin-Vault und hält es dort aktuell.</p>
 <button id="gbtn">Mit Google verbinden</button><small id="gmsg"></small></div></div>
-<script src="config.js?v=24"></script>
-<script src="sync.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="sync.js?v=25"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=24";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=25";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';
