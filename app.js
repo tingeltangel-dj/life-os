@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='22 (30.11. Konto-Filter)';
+const APPV='23 (30.11. kein Springen)';
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -172,7 +172,9 @@ function vMails(load){
   <div class="mbar"><button class="btn g s" id="mre">↻ Neu laden</button><span class="hint" id="mmsg"></span></div></div>
  <div id="mres"></div>`;
  mRes(h,A);
- document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{mAcc=b.dataset.acc;mMore={};vMails(false);const r=$('mres');if(r&&innerWidth<700)r.scrollIntoView({behavior:'smooth',block:'start'})});
+ document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{mAcc=b.dataset.acc;mMore={};
+  // Seite und Konto-Leiste bleiben genau da, wo sie waren
+  const y=scrollY,t=document.querySelector('.mtabs'),sx=t?t.scrollLeft:0;vMails(false);const t2=document.querySelector('.mtabs');if(t2)t2.scrollLeft=sx;scrollTo(0,y)});
  document.querySelectorAll('#mst button').forEach(b=>b.onclick=()=>{mView.st=b.dataset.v;mSaveView();mMore={};vMails(false)});
  document.querySelectorAll('#mrg button').forEach(b=>b.onclick=()=>{mView.rg=b.dataset.v;if(b.dataset.v=='frei'&&!mView.von){const d=new Date(TODAY);d.setDate(d.getDate()-30);mView.von=iso(d);mView.bis=T0}mSaveView();mMore={};vMails(false)});
  if($('mvon')){$('mvon').onchange=e=>{mView.von=e.target.value;mSaveView();mRes(h,A)};$('mbis').onchange=e=>{mView.bis=e.target.value;mSaveView();mRes(h,A)}}
