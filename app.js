@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.28 (30.11. Mail-Gruppen starten zugeklappt)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.29 (30.11. Mail-Check: wichtige Mails prüfen und übernehmen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -220,10 +220,11 @@ function mRes(h,A){
  const empty=q?'Nichts gefunden.':mView.st=='neu'?'Alles gelesen ✓':'Keine Mails in diesem Zeitraum.';
  const selA=A.find(a=>a.addr==mAcc);
  box.innerHTML=`${selA?`<div class="mfilt" style="--c:${selA.c}"><i></i>Nur <b>${esc(selA.addr)}</b> · ${M.length} Mails<button id="mall">✕ Alle Konten</button></div>`:''}${short.length?`<p class="mwarn">ℹ ${shortTxt}</p>`:''}
- ${T.length||M.length?`<div class="mggrid">${T.length?`<div class="card mcard mbig mgcard ${q?'':('c-t' in mFold.g?mFold.g['c-t']:1)?'shut':''}" style="--c:var(--h-kalender,#33c4ea)"><h2 data-mg="c-t"><span><i class="mgi">📅</i>Mails mit kommenden Terminen</span><span class="r"><em>${T.length}</em><span class="chev">▸</span></span></h2><div class="mbody mlist">${rows('t',T,trow,5)}
+ ${T.length||M.length||mcOpen().length?`<div class="mggrid">${mcCard(q)}${T.length?`<div class="card mcard mbig mgcard ${q?'':('c-t' in mFold.g?mFold.g['c-t']:1)?'shut':''}" style="--c:var(--h-kalender,#33c4ea)"><h2 data-mg="c-t"><span><i class="mgi">📅</i>Mails mit kommenden Terminen</span><span class="r"><em>${T.length}</em><span class="chev">▸</span></span></h2><div class="mbody mlist">${rows('t',T,trow,5)}
   <p class="sub" style="margin:8px 0 0">Mails, in denen ein Termin in der Zukunft steht – sortiert nach Datum. Sag Claude, was davon ins Life OS soll.</p></div></div>`:''}${cards}</div>`:''}
  ${M.length?'':`<div class="card"><div class="empty">${empty}</div></div>`}
  <div class="mfoot">${A.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.addr)} · ${a.live?'live':'Stand'} ${esc(a.upd||'')} · ${a.days||14} Tage</span>`).join('')}${(h.errors||[]).map(e=>`<span class="merr">⚠ ${esc(e)}</span>`).join('')}</div>`;
+ mcBind(box,h,A);
  box.querySelectorAll('[data-mg]').forEach(el=>el.onclick=()=>{const k=el.dataset.mg,g=el.closest('.mcard'),now=!g.classList.contains('shut');mFold.g[k]=now?1:0;mSaveFold();g.classList.toggle('shut',now)});
  const cnt=a=>a.mails.concat(a.news).filter(x=>inR(x)&&stOk(x)&&hit(x)).length;
  document.querySelectorAll('.mtabs [data-acc]').forEach(b=>{const a=A.find(a=>a.addr==b.dataset.acc),n=a?cnt(a):A.reduce((s,a)=>s+cnt(a),0);let e=b.querySelector('em');if(!e){e=document.createElement('em');b.appendChild(e)}e.textContent=n||''});
@@ -233,6 +234,59 @@ function mRes(h,A){
  box.querySelectorAll('[data-mi]').forEach(el=>el.addEventListener('click',e=>{const x=mItems[+el.dataset.mi];if(!x)return;if(e.ctrlKey||e.metaKey||e.shiftKey){if(x.a&&x.a.live&&x.un&&x.id)LOS.gmailOpenRead(x.id).then(()=>{mRedraw=true}).catch(()=>{});return}e.preventDefault();mailSheet(x)}));
 }
 let mItems=[];
+/* ---------- 📥 Mail-Check (Kevin 30.11.): wichtige Mails als Vorschläge, Kevin entscheidet, wohin sie kommen ---------- */
+// Funde schreibt Claude (Master-Abgleich) als „Mail-Check JJJJ-MM-TT HHMM.json“ in den Ordner „Life OS“; sync.js holt sie ab.
+let mcPending=null,mcShowDone=false,mcBulk=0;setTimeout(()=>{try{if(D.mcheck){const a=JSON.stringify(D.mcheck);mcTidy();if(JSON.stringify(D.mcheck)!=a)save()}}catch(e){}},3000);
+const MCK={abo:['🔁','Abo'],zahlung:['💶','Zahlung'],rechnung:['🧾','Rechnung'],frist:['⏰','Frist'],termin:['📅','Termin'],aufgabe:['✅','Aufgabe'],warten:['⏳','Warten auf'],wichtig:['❗','Wichtig']};
+const MCT={todo:'To-do',fin:'Finanzen',cal:'Kalender',wait:'Warte auf'};
+const mcList=()=>D.mcheck||[],mcArr=()=>(D.mcheck=D.mcheck||[]);
+// zwei Geräte können dieselbe Datei gleichzeitig holen → gleiche Kennung k nur einmal zeigen, entschiedene gewinnen
+const mcOpen=()=>{const L=mcList(),dec=new Set(L.filter(x=>x.st!='neu').map(x=>x.k)),seen=new Set();return L.filter(x=>x.st=='neu'&&!dec.has(x.k)&&!seen.has(x.k)&&seen.add(x.k))};
+function mcAdd(L){let n=0;mcArr();const have=new Set(mcList().map(x=>x.k));
+ (Array.isArray(L)?L:[]).forEach(f=>{if(!f||typeof f!='object'||!f.titel)return;const mid0=String(f.mailId||'').replace(/[^0-9a-f]/gi,'');const k=String(f.k||(mid0?(f.konto||'')+'|'+mid0:(f.konto||'')+'|'+(f.mail||'')+'|'+f.titel)).slice(0,200);if(have.has(k))return;have.add(k);
+  const num=v=>{let t=String(v??'').trim();if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const z=parseFloat(t);return isFinite(z)?Math.round(z*100)/100:null};
+  mcList().push({id:D.next++,k,art:MCK[f.art]?f.art:'wichtig',t:String(f.titel).slice(0,160),why:String(f.warum||'').slice(0,300),amt:num(f.betrag),per:f.turnus=='jahr'?'jahr':f.turnus=='monat'?'monat':'',
+   tag:String(f.tag||'').slice(0,12),zahl:String(f.zahlart||'').slice(0,40),d:/^\d{4}-\d{2}-\d{2}$/.test(f.datum||'')?f.datum:'',to:MCT[f.ziel]?f.ziel:'todo',from:String(f.von||'').slice(0,80),acc:String(f.konto||'').slice(0,80),
+   at:String(f.mail||'').slice(0,30),mid:String(f.mailId||'').replace(/[^0-9a-f]/gi,'').slice(0,24),link:/^https:\/\/mail\.google\.com\//.test(f.link||'')?f.link:'',st:'neu'});n++});
+ mcTidy();return n}
+// entschiedene Einträge nach 45 Tagen nur noch als Kennung behalten, doppelte Kennungen zusammenlegen (Datei bleibt klein)
+function mcTidy(){if(!D.mcheck)return;const old=Date.now()-45*864e5,seen=new Set();
+ D.mcheck=D.mcheck.filter(x=>{if(x.st!='neu')return true;const dec=D.mcheck.some(y=>y!==x&&y.k==x.k&&y.st!='neu');if(dec||seen.has(x.k))return false;seen.add(x.k);return true})
+  .map(x=>x.st!='neu'&&x.t&&x.dd&&Date.parse(x.dd)<old?{id:x.id,k:x.k,st:x.st,dd:x.dd}:x)}
+function mcAfter(to){if(!mcPending)return;const x=mcList().find(i=>i.id==mcPending);mcPending=null;if(x){x.st='ok';x.to=to;x.dd=T0}}
+function mcPre(x,to){
+ if(to=='todo')return{t:x.t+(x.amt?' – '+eur(x.amt):''),d:x.d||'',a:x.amt||['abo','zahlung','rechnung'].includes(x.art)?(D.areas.some(r=>r.id=='finanzen')?'finanzen':'ich'):'musik',p:x.art=='frist'||x.art=='rechnung'?1:2};
+ if(to=='cal')return{t:x.t,d:x.d||T0,dl:x.art=='frist'};
+ if(to=='wait')return{who:x.from||'',what:x.t,since:/^\d{4}-\d{2}-\d{2}/.test(x.at||'')?x.at.slice(0,10):T0};
+ return{name:x.t,b:x.amt||'',cat:x.art=='abo'?'Abos':'Sonstiges',tag:x.tag||'',zahl:x.zahl||''}}
+function mcGo(x,to){if(to=='fin'){const tab=x.per=='jahr'?'jaehrlich':'monat';finSheet(null,tab,mcPre(x,'fin'))}else if(to=='todo')todoSheet(null,mcPre(x,'todo'));else if(to=='cal')evSheet(null,mcPre(x,'cal'));else waitSheet(null,mcPre(x,'wait'));mcPending=x.id}
+const mcDup=x=>{const n=s=>String(s||'').toLowerCase().replace(/[^a-z0-9äöüß]/g,'');const a=n(x.t);return a.length>2&&D.fin.monat.concat(D.fin.jaehrlich).some(f=>{const b=n(f.name);return b.length>2&&(a.includes(b)||b.includes(a))})};
+function mcAbos(){return mcOpen().filter(x=>x.art=='abo'&&x.amt&&x.per&&!mcDup(x))}
+function mcCard(q){const O=mcOpen(),done=mcList().filter(x=>x.st!='neu'&&x.t).sort((a,b)=>(b.dd||'').localeCompare(a.dd||'')).slice(0,15);if(!O.length&&!done.length)return '';
+ const key='c-mc',sh=q?0:(key in mFold.g?mFold.g[key]:1),ab=mcAbos();
+ const rank={frist:0,rechnung:1,zahlung:2,termin:3,abo:4,warten:5,aufgabe:6,wichtig:7};
+ const L=O.slice().sort((a,b)=>(rank[a.art]-rank[b.art])||((a.d||'9')<(b.d||'9')?-1:(a.d||'9')>(b.d||'9')?1:0)||(b.at||'').localeCompare(a.at||''));
+ const when=x=>{const d=x.at?new Date(x.at):null;return d&&!isNaN(d)?pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2):''};
+ const row=x=>{const [ic,nm]=MCK[x.art]||MCK.wichtig;return `<div class="mcrow" data-mcid="${x.id}"><div class="mch"><i>${ic}</i><b>${esc(x.t)}</b>${x.amt?`<code>${eur(x.amt)}${x.per=='monat'?' / Monat':x.per=='jahr'?' / Jahr':''}</code>`:''}</div>
+  ${x.why?`<small>${esc(x.why)}</small>`:''}<div class="mcmeta"><span class="chip">${nm}</span>${x.art=='abo'&&mcDup(x)?'<span class="mcin">✓ steht schon in Finanzen</span>':''}${x.d?`<span>📆 ${esc(fd(x.d))}</span>`:''}${x.from?`<span>${esc(x.from)}</span>`:''}${x.acc?`<span>${esc(mShort(x.acc))}</span>`:''}${when(x)?`<span>Mail ${when(x)}</span>`:''}</div>
+  <div class="mcbtn">${['fin','todo','cal','wait'].map(t=>`<button class="btn s ${t==x.to?'':'g'}" data-mcgo="${x.id}:${t}">→ ${MCT[t]}</button>`).join('')}${x.mid||x.link?`<button class="btn g s" data-mcm="${x.id}">✉ Mail</button>`:''}<button class="btn g s mcx" data-mcx="${x.id}">Verwerfen</button></div></div>`};
+ const drow=x=>`<div class="mcdone"><span>${x.st=='ok'?'✓ '+(MCT[x.to]||''):'✕ verworfen'}</span><b>${esc(x.t)}</b><button class="btn g s" data-mcu="${x.id}">↩ zurück</button></div>`;
+ return `<div class="card mcard mbig mgcard mccard ${sh?'shut':''}" style="--c:#ffb020"><h2 data-mg="${key}"><span><i class="mgi">📥</i>Mail-Check</span><span class="r">${O.length?`<span class="mnew">${O.length} zu prüfen</span>`:'<em>✓</em>'}<span class="chev">▸</span></span></h2><div class="mbody">
+  <p class="sub" style="margin:0 0 10px">Wichtiges aus deinen Mails (Zahlungen, Abos, Fristen, Termine, Aufgaben). Du entscheidest: übernehmen, wohin du willst, oder verwerfen. Der hervorgehobene Knopf ist mein Vorschlag.</p>
+  ${ab.length?`<button class="btn mcall" id="mcall">${Date.now()-mcBulk<6000?'Wirklich '+(ab.length==1?'1 Abo':ab.length+' Abos')+' in Finanzen eintragen? Nochmal tippen':(ab.length==1?'🔁 Das neue Abo':'🔁 Alle '+ab.length+' neuen Abos')+' in Finanzen übernehmen'}</button>`:''}
+  ${L.map(row).join('')||'<div class="empty">Alles geprüft ✓</div>'}
+  ${done.length?`<button class="mmore" id="mcsd">${mcShowDone?'Entschiedene ausblenden':'Zuletzt entschieden ('+done.length+')'}</button>${mcShowDone?done.map(drow).join(''):''}`:''}</div></div>`}
+function mcBind(box,h,A){const re=()=>mRes(h,A),one=id=>mcList().find(x=>x.id==id);
+ box.querySelectorAll('[data-mcgo]').forEach(b=>b.onclick=()=>{const [id,to]=b.dataset.mcgo.split(':'),x=one(+id);if(x)mcGo(x,to)});
+ box.querySelectorAll('[data-mcx]').forEach(b=>b.onclick=()=>{const x=one(+b.dataset.mcx);if(!x)return;x.st='weg';x.dd=T0;save();re()});
+ box.querySelectorAll('[data-mcu]').forEach(b=>b.onclick=()=>{const x=one(+b.dataset.mcu);if(!x)return;x.st='neu';delete x.dd;save();re()});
+ box.querySelectorAll('[data-mcm]').forEach(b=>b.onclick=()=>{const x=one(+b.dataset.mcm);if(!x)return;let hit=null;
+  if(x.mid)(h.accounts||[]).forEach(a=>{const m=a.mails.concat(a.news).find(m=>mTid(m)==x.mid);if(m&&!hit)hit=Object.assign({},m,{a})});
+  if(hit)mailSheet(hit);else if(x.link)window.open(x.link,'_blank','noopener');else if(x.mid){const a=(h.accounts||[]).find(a=>a.addr==x.acc);mailSheet({id:x.mid,t:x.t,from:x.from,at:Date.parse(x.at)||0,a:a||{addr:x.acc}})}});
+ if($('mcsd'))$('mcsd').onclick=()=>{mcShowDone=!mcShowDone;re()};
+ if($('mcall'))$('mcall').onclick=()=>{if(Date.now()-mcBulk>=6000){mcBulk=Date.now();re();setTimeout(()=>{if($('mcall')&&Date.now()-mcBulk>=6000)re()},6100);return}mcBulk=0;
+  const t0=Date.now();mcAbos().forEach((x,i)=>{if(mcDup(x))return;const o={id:t0+i,on:true,name:x.t,b:x.amt,tag:x.tag||'',zahl:x.zahl||''};if(x.per=='jahr')D.fin.jaehrlich.push(o);else{o.cat='Abos';o.bis=null;D.fin.monat.push(o)}x.st='ok';x.to='fin';x.dd=T0});save();re()};
+}
 const mTid=x=>x.id||((String(x.link||'').match(/#[a-z]+\/([0-9a-f]{10,})$/i)||[])[1])||'';
 function mWhen(t){if(!t)return '';const d=new Date(t);return `${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 function mailFrame(html){   // Mail-HTML abgeschottet anzeigen: keine Skripte, Links gehen nach draußen
@@ -541,13 +595,13 @@ function trackSheet(id){D.tracks=D.tracks||[];const t=id?D.tracks.find(x=>x.id==
  <div class="row" style="margin-top:16px">${id?'<button class="btn g" id="del" style="color:var(--p1)">Fertig / entfernen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
  $('cl').onclick=close;$('ok').onclick=()=>{t.t=$('k1').value.trim();if(!t.t)return;t.with=$('k2').value.trim();t.stage=$('k3').value.trim();t.next=$('k4').value.trim();t.dl=$('k5').value;t.prio=+$('k6').value;if(t._n){delete t._n;D.next++;D.tracks.push(t)}close();render();save()};
  if(id)$('del').onclick=()=>{D.tracks=D.tracks.filter(x=>x.id!=id);close();render();save()}}
-function waitSheet(id){D.waits=D.waits||[];const w=id?D.waits.find(x=>x.id==id):{id:D.next,who:'',what:'',since:T0,next:'',a:'musik',_n:1};
+function waitSheet(id,pre){D.waits=D.waits||[];const w=id?D.waits.find(x=>x.id==id):Object.assign({id:D.next,who:'',what:'',since:T0,next:'',a:'musik',_n:1},pre||{});
  sheet(`<div class="row"><b style="font-size:18px">${id?'Warte auf …':'Neu: Warte auf …'}</b><button class="x" id="cl">✕</button></div>
  <label>Auf wen?</label><input id="w1" value="${esc(w.who)}"><label>Worauf?</label><input id="w2" value="${esc(w.what)}">
  <div class="g2"><div><label>Seit</label><input type="date" id="w3" value="${w.since}"></div><div><label>Bereich</label><select id="w5">${areaOpts(w.a)}</select></div></div>
  <label>Nächster Schritt (optional)</label><input id="w4" value="${esc(w.next)}" placeholder="z. B. Ab 25.11. nachhaken">
  <div class="row" style="margin-top:16px">${id?'<button class="btn g" id="del" style="color:var(--ok)">✓ Ist angekommen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=close;$('ok').onclick=()=>{w.who=$('w1').value.trim();if(!w.who)return;w.what=$('w2').value.trim();w.since=$('w3').value;w.a=$('w5').value;w.next=$('w4').value.trim();if(w._n){delete w._n;D.next++;D.waits.push(w)}close();render();save()};
+ $('cl').onclick=close;$('ok').onclick=()=>{w.who=$('w1').value.trim();if(!w.who)return;w.what=$('w2').value.trim();w.since=$('w3').value;w.a=$('w5').value;w.next=$('w4').value.trim();if(w._n){delete w._n;D.next++;D.waits.push(w);mcAfter('wait')}close();render();save()};
  if(id)$('del').onclick=()=>{D.waits=D.waits.filter(x=>x.id!=id);close();render();save()}}
 
 /* ---------- Projekte & Ideen ---------- */
@@ -686,10 +740,10 @@ function vFin(){
  document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=D.fin[ftab].find(i=>i.id==b.dataset.tg);x.on=!x.on;render();save()});
  document.querySelectorAll('[data-fid]').forEach(b=>b.onclick=()=>finSheet(+b.dataset.fid));$('fadd').onclick=()=>finSheet(0);
 }
-function finSheet(id,tab=ftab){const x=id?D.fin[tab].find(i=>i.id==id):null;
- const f=(k,l,type='text')=>`<label>${l}</label><input id="f_${k}" type="${type}" ${type=='number'?'step="0.01" inputmode="decimal"':''} value="${esc(x?x[k]??'':'')}">`;
+function finSheet(id,tab=ftab,pre){const x=id?D.fin[tab].find(i=>i.id==id):null,v=x||pre||null;
+ const f=(k,l,type='text')=>`<label>${l}</label><input id="f_${k}" type="${type}" ${type=='number'?'step="0.01" inputmode="decimal"':''} value="${esc(v?v[k]??'':'')}">`;
  let h=`<div class="row"><b style="font-size:18px">${x?'Bearbeiten':'Neu'} – ${tab=='monat'?'Fixkosten':tab=='einnahmen'?'Einnahme':'Jahres-Abo'}</b><button class="x" id="cl">✕</button></div>`+f('name','Name')+f('b',tab=='jaehrlich'?'Betrag pro Jahr (€)':'Betrag pro Monat (€)','number');
- if(tab=='monat')h+=`<div class="g2"><div><label>Kategorie</label><select id="f_cat">${Object.keys(CATS).map(c=>`<option ${x&&x.cat==c?'selected':''}>${c}</option>`).join('')}</select></div><div>${f('tag','Abbuchung am')}</div></div>`+f('zahl','Zahlart / Anbieter')+`<label>Raten: noch wie viele Monate? (leer = läuft unbegrenzt)</label><div class="g2"><input id="f_rm" type="number" inputmode="numeric" placeholder="z. B. 24" value="${x&&x.bis&&left(x)>0?left(x):''}"><input id="f_bis" type="month" value="${x&&x.bis?x.bis:''}"></div>`;
+ if(tab=='monat')h+=`<div class="g2"><div><label>Kategorie</label><select id="f_cat">${Object.keys(CATS).map(c=>`<option ${v&&v.cat==c?'selected':''}>${c}</option>`).join('')}</select></div><div>${f('tag','Abbuchung am')}</div></div>`+f('zahl','Zahlart / Anbieter')+`<label>Raten: noch wie viele Monate? (leer = läuft unbegrenzt)</label><div class="g2"><input id="f_rm" type="number" inputmode="numeric" placeholder="z. B. 24" value="${x&&x.bis&&left(x)>0?left(x):''}"><input id="f_bis" type="month" value="${x&&x.bis?x.bis:''}"></div>`;
  if(tab=='jaehrlich')h+=`<div class="g2"><div>${f('tag','Fällig am')}</div><div>${f('zahl','Zahlart')}</div></div>`;
  h+=`<div class="row" style="margin-top:12px">${x?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`;
  sheet(h);$('cl').onclick=close;
@@ -698,7 +752,7 @@ function finSheet(id,tab=ftab){const x=id?D.fin[tab].find(i=>i.id==id):null;
  $('ok').onclick=()=>{const g=k=>{const e=$('f_'+k);return e?e.value.trim():undefined};const o=x||{id:Date.now(),on:true};
   o.name=g('name')||'Ohne Namen';o.b=parseFloat((g('b')||'0').replace(',','.'))||0;
   if(tab=='monat'){o.cat=g('cat');o.tag=g('tag');o.zahl=g('zahl');o.bis=g('bis')||null}if(tab=='jaehrlich'){o.tag=g('tag');o.zahl=g('zahl')}
-  if(!x)D.fin[tab].push(o);close();render();save()};
+  if(!x){D.fin[tab].push(o);mcAfter('fin')}close();render();save()};
 }
 
 function vMusik(){
@@ -726,7 +780,7 @@ function vIdeen(){
 }
 
 /* ---------- Fenster ---------- */
-const sheet=h=>{$('sh').classList.remove('mwide');$('sh').innerHTML=h;$('ov').classList.add('on')},close=()=>$('ov').classList.remove('on');
+const sheet=h=>{mcPending=null;$('sh').classList.remove('mwide');$('sh').innerHTML=h;$('ov').classList.add('on')},close=()=>$('ov').classList.remove('on');
 $('ov').onclick=e=>{if(e.target.id=='ov'){close();render()}};
 const areaOpts=sel=>D.areas.map(a=>`<option value="${a.id}" ${a.id==sel?'selected':''}>${a.i} ${esc(a.n)}</option>`).join('');
 function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sleeping(t)),E=D.events.filter(e=>e.a==id&&days(e.d)>=0);
@@ -745,21 +799,21 @@ function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sle
  document.querySelectorAll('#sh [data-done]').forEach(b=>b.onclick=()=>{const t=D.todos.find(x=>x.id==+b.dataset.done);tick(t);save();areaSheet(id)});
  document.querySelectorAll('#sh [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));bindEv($('sh'));
 }
-function todoSheet(id){const t=id?D.todos.find(x=>x.id==id):{id:D.next,t:'',a:'musik',p:2,d:'',done:false,_n:1};
+function todoSheet(id,pre){const t=id?D.todos.find(x=>x.id==id):Object.assign({id:D.next,t:'',a:'musik',p:2,d:'',done:false,_n:1},pre||{});
  sheet(`<div class="row"><b style="font-size:18px">${id?'To-do bearbeiten':'Neues To-do'}</b><button class="x" id="cl">✕</button></div>
  <label>Was?</label><input id="tt" value="${esc(t.t)}"><div class="g2"><div><label>Bereich</label><select id="ta">${areaOpts(t.a)}</select></div><div><label>Priorität</label><select id="tp">${[[1,'Hoch'],[2,'Mittel'],[3,'Niedrig']].map(([v,l])=>`<option value="${v}" ${t.p==v?'selected':''}>${l}</option>`).join('')}</select></div></div>
  <div class="g2"><div><label>Fällig am (optional)</label><input type="date" id="td" value="${t.d}"></div><div><label>Wiederholen</label><select id="tr"><option value="">Nie</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${t.rep==k?'selected':''}>${v[0]}</option>`).join('')}</select></div></div>
  <div style="margin-top:8px;font-size:12px;color:var(--mu)">↻ Wiederkehrende To-dos springen beim Abhaken automatisch weiter und tauchen 3 Tage vor dem Termin wieder auf.</div>
  <div class="row" style="margin-top:12px">${id?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=()=>{close();render()};$('ok').onclick=()=>{t.t=$('tt').value.trim();if(!t.t)return;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(t)}close();render();save()};
+ $('cl').onclick=()=>{close();render()};$('ok').onclick=()=>{t.t=$('tt').value.trim();if(!t.t)return;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(t);mcAfter('todo')}close();render();save()};
  if(id)$('del').onclick=()=>{D.todos=D.todos.filter(x=>x.id!=id);close();render();save()};
 }
-function evSheet(id){const e=id?D.events.find(x=>x.id==id):{id:D.next,t:'',d:T0,a:'musik',_n:1};
+function evSheet(id,pre){const e=id?D.events.find(x=>x.id==id):Object.assign({id:D.next,t:'',d:T0,a:'musik',_n:1},pre||{});
  sheet(`<div class="row"><b style="font-size:18px">${id?'Termin bearbeiten':'Neuer Termin'}</b><button class="x" id="cl">✕</button></div>
  <label>Was?</label><input id="et" value="${esc(e.t)}"><div class="g2"><div><label>Datum</label><input type="date" id="ed" value="${e.d}"></div><div><label>Bereich</label><select id="ea">${areaOpts(e.a)}</select></div></div>
  <label>Art</label><select id="ek"><option value="">Termin</option><option value="gig" ${e.gig?'selected':''}>🎤 Gig</option><option value="dl" ${e.dl?'selected':''}>⏰ Deadline</option></select>
  <div class="row" style="margin-top:12px">${id?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=close;$('ok').onclick=()=>{e.t=$('et').value.trim();if(!e.t)return;e.d=$('ed').value||T0;e.a=$('ea').value;const k=$('ek').value;e.gig=k=='gig';e.dl=k=='dl';if(e._n){delete e._n;D.next++;D.events.push(e)}close();render();save()};
+ $('cl').onclick=close;$('ok').onclick=()=>{e.t=$('et').value.trim();if(!e.t)return;e.d=$('ed').value||T0;e.a=$('ea').value;const k=$('ek').value;e.gig=k=='gig';e.dl=k=='dl';if(e._n){delete e._n;D.next++;D.events.push(e);mcAfter('cal')}close();render();save()};
  if(id)$('del').onclick=()=>{D.events=D.events.filter(x=>x.id!=id);close();render();save()};
 }
 function excSheet(){sheet(`<div class="row"><b style="font-size:18px">Schicht-Ausnahme</b><button class="x" id="cl">✕</button></div>
@@ -877,4 +931,4 @@ function lifeMarkdown(){
  return {'Life OS – Übersicht.md':u,'To-dos.md':t,'Projekte.md':p,'Kalender.md':k,'Check-in-Protokoll.md':l};
 }
 /* ---------- Anbindung an Sync-Modul ---------- */
-LOS.hooks={render:()=>{if(view=='mails'&&document.activeElement&&document.activeElement.id=='mq'){mRedraw=true;return}if(G.ptr.size||G.drag||G.pinch){G.pendR=true;return}applyTheme();render()},sheet,close,capture:(t)=>capture(t),busy:()=>$('ov').classList.contains('on'),markdown:()=>lifeMarkdown()};
+LOS.hooks={render:()=>{if(view=='mails'&&document.activeElement&&document.activeElement.id=='mq'){mRedraw=true;return}if(G.ptr.size||G.drag||G.pinch){G.pendR=true;return}applyTheme();render()},sheet,close,capture:(t)=>capture(t),busy:()=>$('ov').classList.contains('on'),markdown:()=>lifeMarkdown(),mcAdd:L=>mcAdd(L)};

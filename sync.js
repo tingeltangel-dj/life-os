@@ -283,6 +283,24 @@
     }
     return n;
   }
+  /* Mail-Check: Dateien „Mail-Check JJJJ-MM-TT….json“ ({funde:[…]}) von Claude → Vorschläge im Mails-Reiter.
+     Erst umbenennen (= „hab ich“), dann eintragen – wie beim Cloud-Eingang. Doppelte erkennt die App an der Kennung k. */
+  async function cloudMailCheck(m) {
+    const fs = (await find(`name contains 'Mail-Check' and '${m.folder}' in parents and trashed=false`)).filter(f => /^Mail-Check \d{4}-\d{2}-\d{2}.*\.json$/.test(f.name));
+    let n = 0;
+    for (const f of fs) {
+      if (!LOS.hooks || !LOS.hooks.mcAdd) break;
+      if (LOS.hooks.busy && LOS.hooks.busy()) break;   // Fenster offen → beim nächsten Abgleich holen (sonst könnte ein späteres Zurückspielen den Import überschreiben)
+      let j; try { j = JSON.parse(await download(f.id)) } catch (e) { if (e.auth) throw e; console.warn('Mail-Check-Datei kaputt', f.name); continue }
+      const L = Array.isArray(j) ? j : Array.isArray(j && j.funde) ? j.funde : null;
+      if (!L) { console.warn('Mail-Check-Datei ohne Liste „funde“', f.name); continue }
+      await api(DA + '/' + f.id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: J({ name: 'Erledigt – ' + f.name }) });
+      let k = 0; try { k = LOS.hooks.mcAdd(L) } catch (e) { console.warn('Mail-Check', e) } n += k;
+      if (k) logEntry('Mail-Check: ' + k + ' neue Vorschläge aus Mails');
+      LS.set('data', clean(LOS.data));
+    }
+    return n;
+  }
   /* Abhaken aus der Cloud: Dateien „Abgehakt JJJJ-MM-TT….md“ mit Zeilen „- [x] genauer To-do-Text“.
      Hakt nur ab, wenn genau EIN offenes, nicht wiederkehrendes To-do diesen Text hat. */
   async function cloudTicks(m) {
@@ -609,6 +627,7 @@
         try { ch = (await inbox(m)) > 0 || ch } catch (e) { console.warn('Eingang', e) }
         try { ch = (await cloudInbox(m)) > 0 || ch } catch (e) { console.warn('Cloud-Eingang', e) }
         try { ch = (await cloudTicks(m)) > 0 || ch } catch (e) { console.warn('Abhaken', e) }
+        try { ch = (await cloudMailCheck(m)) > 0 || ch } catch (e) { console.warn('Mail-Check', e) }
         try { ch = (await pullMails(opts.mails)) || ch } catch (e) { console.warn('Gmail', e) }
         if (ch) { LS.set('data', clean(LOS.data)); if (LOS.hooks && LOS.hooks.render && !(LOS.hooks.busy && LOS.hooks.busy())) LOS.hooks.render(); again = true }
         try { await writeNotes(m) } catch (e) { console.warn('Notizen', e) }
