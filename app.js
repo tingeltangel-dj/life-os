@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.27 (30.11. Mails aller Konten im Life OS lesen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.28 (30.11. Mail-Gruppen starten zugeklappt)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -57,6 +57,7 @@ const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"
  bolt:'<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>'};
 const PAGE={todos:['To-dos','Alles Offene nach Priorität – abhaken, bearbeiten, neu eintragen.'],kalender:['Kalender','Termine, Gigs und deine Schichten im Überblick.'],finanzen:['Finanzen','Was reinkommt, was rausgeht – und was im Monat bleibt.'],musik:['Musik','Tingeltangel: Zahlen, Releases und alles rund ums Studio.'],projekte:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.'],mails:['Mails','Alle deine Gmail-Konten an einem Ort.'],ideen:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.']};
 function render(){
+ if(view!==mLastView){if(view=='mails')mFold.g={};mLastView=view}
  const h=new Date().getHours(),gr=h<5?'Gute Nacht':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Gute Nacht';
  const st=shift(T0),S=SH[st]||SH.frei,tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
  const nx=D.events.filter(e=>days(e.d)>=0&&e.gig).sort((a,b)=>a.d.localeCompare(b.d))[0];
@@ -147,8 +148,11 @@ const mInfo=k=>{const r=MCAT.find(r=>r[0]==k);return r?[r[1],r[2],r[4]]:MCX[k]};
 const mImp=x=>!['sec','ign','deal','upd'].includes(mCat(x));
 const mRecentUn=x=>x.un&&x.at>=Date.now()-14*864e5&&mImp(x);   // Zähler: wichtige ungelesene der letzten 14 Tage
 const SCRIPTLAB=/Konten & Sicherheit|Steuer|Plugins & Käufe|Label & Releases|Auftritte & Rechnungen|Mentoring & Lernen|Newsletter|Wichtig/;
-const mFold=(()=>{let f;try{f=JSON.parse(localStorage.getItem('los-mfold'))}catch(e){}f=f||{t:0,p:0,n:1};f.g=f.g||{};return f})();
-const mSaveFold=()=>{try{localStorage.setItem('los-mfold',JSON.stringify(mFold))}catch(e){}};
+// Kevin 30.11.: alle Gruppen (auch „Mails mit kommenden Terminen“) sind beim Öffnen des Mails-Reiters zu – aufklappen macht er selbst.
+// Was er aufklappt, bleibt offen, solange er im Reiter bleibt (Filter, Konten, Neu laden); beim nächsten Öffnen ist wieder alles zu.
+const mFold={g:{}};try{localStorage.removeItem('los-mfold')}catch(e){}
+const mSaveFold=()=>{};
+let mLastView='';
 const mShort=a=>String(a||'').split('@')[0];
 function mailUnread(){const h=LOS.mailCache&&LOS.mailCache();if(!h)return 0;return h.accounts.reduce((s,a)=>s+a.mails.filter(mRecentUn).length,0)}
 function mAge(t){if(!t)return '';const d=new Date(t),td=new Date();const same=d.toDateString()==td.toDateString(),y=new Date(td);y.setDate(y.getDate()-1);
@@ -210,20 +214,17 @@ function mRes(h,A){
  // Jede Gruppe = eigene große Karte (Kevin 30.11.: nichts mehr im Posteingang verstecken)
  const by={};M.forEach(x=>{const c=mCat(x);(by[c]=by[c]||[]).push(x)});
  const keys=MGROUPS.filter(k=>by[k]);
- const cards=keys.map(k=>{const [ic,nm,shutDef]=mInfo(k),G=by[k],u=G.filter(x=>x.un).length,key='c-'+k,sh=q?0:(key in mFold.g?mFold.g[key]:(k=='ign'?1:0));
+ const cards=keys.map(k=>{const [ic,nm,shutDef]=mInfo(k),G=by[k],u=G.filter(x=>x.un).length,key='c-'+k,sh=q?0:(key in mFold.g?mFold.g[key]:1);
    return `<div class="card mcard mbig mgcard ${sh?'shut':''}" style="--c:${MGC[k]}"><h2 data-mg="${key}"><span><i class="mgi">${ic}</i>${esc(nm)}</span><span class="r"><em>${G.length}</em>${u&&mView.st!='neu'?`<span class="mnew">${u} neu</span>`:''}<span class="chev">▸</span></span></h2><div class="mbody mlist">${rows(key,G,row,5)}</div></div>`}).join('');
  const trow=x=>{const d=x._d,n=Math.round((d-new Date(new Date().toDateString()))/864e5);return `<${x.link?'a':'div'} class="mrow mt1"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''} data-mi="${mItems.push(x)-1}"><b>${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}</b><span class="msub">${esc(x.t)}</span>${mAcc=='all'?chip(x.a):''}<code>${n==0?'heute':n==1?'morgen':'in '+n+' T.'}</code></${x.link?'a':'div'}>`};
- const rgTxt=(MRG.find(r=>r[0]==mView.rg)||[])[1]||'',stTxt={neu:'ungelesen',alle:'',gel:'gelesen'}[mView.st];
  const empty=q?'Nichts gefunden.':mView.st=='neu'?'Alles gelesen ✓':'Keine Mails in diesem Zeitraum.';
  const selA=A.find(a=>a.addr==mAcc);
  box.innerHTML=`${selA?`<div class="mfilt" style="--c:${selA.c}"><i></i>Nur <b>${esc(selA.addr)}</b> · ${M.length} Mails<button id="mall">✕ Alle Konten</button></div>`:''}${short.length?`<p class="mwarn">ℹ ${shortTxt}</p>`:''}
- ${T.length?`<div class="card mcard mbig mtcard ${mFold.t?'shut':''}" style="--c:var(--h-kalender,#33c4ea)"><h2 data-mf="t"><span><i class="mgi">📅</i>Mails mit kommenden Terminen</span><span class="r"><em>${T.length}</em><span class="chev">▸</span></span></h2><div class="mbody mlist">${rows('t',T,trow,5)}
-  <p class="sub" style="margin:8px 0 0">Mails, in denen ein Termin in der Zukunft steht – sortiert nach Datum. Sag Claude, was davon ins Life OS soll.</p></div></div>`:''}
- <div class="mgsec"><span>Posteingang nach Themen${selA?' · '+esc(mShort(selA.addr)):''}</span><span>${M.length} Mails${stTxt?' '+stTxt:''} · ${esc(rgTxt.replace(' …',''))}</span></div>
- ${M.length?`<div class="mggrid">${cards}</div>`:`<div class="card"><div class="empty">${empty}</div></div>`}
+ ${T.length||M.length?`<div class="mggrid">${T.length?`<div class="card mcard mbig mgcard ${q?'':('c-t' in mFold.g?mFold.g['c-t']:1)?'shut':''}" style="--c:var(--h-kalender,#33c4ea)"><h2 data-mg="c-t"><span><i class="mgi">📅</i>Mails mit kommenden Terminen</span><span class="r"><em>${T.length}</em><span class="chev">▸</span></span></h2><div class="mbody mlist">${rows('t',T,trow,5)}
+  <p class="sub" style="margin:8px 0 0">Mails, in denen ein Termin in der Zukunft steht – sortiert nach Datum. Sag Claude, was davon ins Life OS soll.</p></div></div>`:''}${cards}</div>`:''}
+ ${M.length?'':`<div class="card"><div class="empty">${empty}</div></div>`}
  <div class="mfoot">${A.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.addr)} · ${a.live?'live':'Stand'} ${esc(a.upd||'')} · ${a.days||14} Tage</span>`).join('')}${(h.errors||[]).map(e=>`<span class="merr">⚠ ${esc(e)}</span>`).join('')}</div>`;
  box.querySelectorAll('[data-mg]').forEach(el=>el.onclick=()=>{const k=el.dataset.mg,g=el.closest('.mcard'),now=!g.classList.contains('shut');mFold.g[k]=now?1:0;mSaveFold();g.classList.toggle('shut',now)});
- box.querySelectorAll('[data-mf]').forEach(el=>el.onclick=()=>{const k=el.dataset.mf;mFold[k]=mFold[k]?0:1;mSaveFold();el.closest('.mcard').classList.toggle('shut',!!mFold[k])});
  const cnt=a=>a.mails.concat(a.news).filter(x=>inR(x)&&stOk(x)&&hit(x)).length;
  document.querySelectorAll('.mtabs [data-acc]').forEach(b=>{const a=A.find(a=>a.addr==b.dataset.acc),n=a?cnt(a):A.reduce((s,a)=>s+cnt(a),0);let e=b.querySelector('em');if(!e){e=document.createElement('em');b.appendChild(e)}e.textContent=n||''});
  if($('mall'))$('mall').onclick=()=>{mAcc='all';mMore={};vMails(false)};
