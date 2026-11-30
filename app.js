@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.26 (30.11. Mails direkt im Life OS lesen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.27 (30.11. Mails aller Konten im Life OS lesen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -238,26 +238,43 @@ function mailFrame(html){   // Mail-HTML abgeschottet anzeigen: keine Skripte, L
  const css='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; object-src \'none\'; img-src https: data:; style-src \'unsafe-inline\' https:; font-src https: data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>html{margin:0;padding:0}body{margin:0;padding:10px;background:#fff;color:#111;font:15px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap}</style>';
  return `<iframe class="mfr" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" srcdoc="${esc(css+html)}"></iframe>`}
 function mailText(t){return `<div class="mtx">${esc(t).replace(/https?:\/\/[^\s<>"']+?(?=&gt;|&lt;|&quot;|[)\].,;!?]*(?:\s|$))/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</div>`}
+function mailThreadHtml(box,L){   // L = [{from,at,html,text,files}]
+ const one=(m,open)=>{const body=m.html?mailFrame(m.html):mailText(m.text||m.snip||''),fl=(m.files||[]).length?`<div class="mfiles">📎 ${m.files.map(esc).join(' · ')}</div>`:'';
+  return L.length==1?body+fl:`<details class="mmsg"${open?' open':''}><summary><b>${esc((m.from||'').replace(/\s*<.*>$/,'').replace(/^"|"$/g,''))}</b><small>${mWhen(m.at)}</small></summary>${body}${fl}</details>`};
+ box.innerHTML=(L.length>1?`<p class="sub" style="margin:0 0 6px">${L.length} Nachrichten in dieser Unterhaltung – die neueste ist offen.</p>`:'')+L.map((m,i)=>one(m,i==L.length-1)).join('');
+ const fit=(f,shrink)=>{try{const d=f.contentDocument;if(!d||!d.body)return;if(shrink)f.style.height='40px';f.style.height=Math.min(Math.max(d.documentElement.scrollHeight+4,80),20000)+'px'}catch(e){}};
+ box.querySelectorAll('iframe.mfr').forEach(f=>{f.addEventListener('load',()=>{fit(f,1);try{if(window.ResizeObserver)new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});setTimeout(()=>fit(f),400)});
+ box.querySelectorAll('details.mmsg').forEach(d=>d.addEventListener('toggle',()=>d.querySelectorAll('iframe.mfr').forEach(f=>fit(f))));
+ const last=box.querySelector('details.mmsg[open]');if(last)last.scrollIntoView({block:'start'});
+}
 function mailSheet(x){
- const cur=mailSheet.cur={},a=x.a||{},tid=a.live?mTid(x):'',gm=x.link?`<a class="btn g s" href="${esc(x.link)}" target="_blank" rel="noopener">In Gmail öffnen ↗</a>`:'';
+ const cur=mailSheet.cur={},a=x.a||{},tid=mTid(x),gm=x.link?`<a class="btn g s" href="${esc(x.link)}" target="_blank" rel="noopener">In Gmail öffnen ↗</a>`:'';
+ const pre=x.txt?mailText(x.txt+' …'):'';
  sheet(`<div class="row"><b style="font-size:13px;color:var(--mu)">✉ ${esc(a.addr||'')}</b><button class="x" id="cl">✕</button></div>
  <div class="mread"><h3>${esc(x.t||'(ohne Betreff)')}</h3>
   <div class="mmeta"><b>${esc(x.from||'')}</b>${x.fa&&x.fa!=x.from?` <span>&lt;${esc(x.fa)}&gt;</span>`:''}<small>${mWhen(x.at)}</small></div>
-  <div id="mbd">${tid?'<div class="empty">Lade Mail …</div>':(x.txt?mailText(x.txt+' …'):'<div class="empty">Keine Vorschau vorhanden.</div>')+'<p class="sub mnote">Bei diesem Konto liefert das Mail-Skript bisher nur den Anfang der Mail. Den ganzen Text siehst du über „In Gmail öffnen“.</p>'}</div>
+  <div id="mbd">${tid?'<div class="empty">Lade Mail …</div>':(pre||'<div class="empty">Keine Vorschau vorhanden.</div>')}</div>
   <div class="mact">${gm}</div></div>`);
  $('sh').classList.add('mwide');
  $('cl').onclick=()=>{close();render()};
- if(tid&&x.un)LOS.gmailOpenRead(tid).then(()=>{x.un=false;mRedraw=true}).catch(()=>{});
- if(!tid)return;
- LOS.gmailThread(tid).then(L=>{const box=$('mbd');if(mailSheet.cur!==cur||!box||!$('ov').classList.contains('on'))return;if(!L.length){box.innerHTML='<div class="empty">Mail nicht gefunden – vielleicht gelöscht.</div>';return}
-  const one=(m,open)=>{const body=m.html?mailFrame(m.html):mailText(m.text||m.snip||''),fl=m.files.length?`<div class="mfiles">📎 ${m.files.map(esc).join(' · ')}</div>`:'';
-   return L.length==1?body+fl:`<details class="mmsg"${open?' open':''}><summary><b>${esc((m.from||'').replace(/\s*<.*>$/,'').replace(/^"|"$/g,''))}</b><small>${mWhen(m.at)}</small></summary>${body}${fl}</details>`};
-  box.innerHTML=(L.length>1?`<p class="sub" style="margin:0 0 6px">${L.length} Nachrichten in dieser Unterhaltung – die neueste ist offen.</p>`:'')+L.map((m,i)=>one(m,i==L.length-1)).join('');
-  const fit=(f,shrink)=>{try{const d=f.contentDocument;if(!d||!d.body)return;if(shrink)f.style.height='40px';f.style.height=Math.min(Math.max(d.documentElement.scrollHeight+4,80),20000)+'px'}catch(e){}};
-  box.querySelectorAll('iframe.mfr').forEach(f=>{f.addEventListener('load',()=>{fit(f,1);try{if(window.ResizeObserver)new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});setTimeout(()=>fit(f),400)});
-  box.querySelectorAll('details.mmsg').forEach(d=>d.addEventListener('toggle',()=>d.querySelectorAll('iframe.mfr').forEach(f=>fit(f))));
-  const last=box.querySelector('details.mmsg[open]');if(last)last.scrollIntoView({block:'start'});
- }).catch(e=>{const box=$('mbd');if(mailSheet.cur===cur&&box)box.innerHTML=`<div class="empty">${e&&e.auth?'Google-Verbindung abgelaufen – oben bei ☁ neu verbinden.':'Mail konnte nicht geladen werden ('+esc((e&&e.message)||'Fehler')+').'}</div>`+(x.txt?mailText(x.txt+' …'):'')});
+ const note=t=>`<p class="sub mnote">${t}</p>`;
+ if(!tid){if(!a.live)$('mbd').insertAdjacentHTML('beforeend',note('Den ganzen Text siehst du über „In Gmail öffnen“.'));return}
+ const mine=()=>mailSheet.cur===cur&&$('mbd')&&$('ov').classList.contains('on');
+ if(a.live){
+  if(x.un)LOS.gmailOpenRead(tid).then(()=>{x.un=false;mRedraw=true}).catch(()=>{});
+  LOS.gmailThread(tid).then(L=>{if(!mine())return;if(!L.length){$('mbd').innerHTML='<div class="empty">Mail nicht gefunden – vielleicht gelöscht.</div>';return}mailThreadHtml($('mbd'),L)})
+  .catch(e=>{if(mine())$('mbd').innerHTML=`<div class="empty">${e&&e.auth?'Google-Verbindung abgelaufen – oben bei ☁ neu verbinden.':'Mail konnte nicht geladen werden ('+esc((e&&e.message)||'Fehler')+').'}</div>`+pre});
+  return;
+ }
+ // andere Konten: ganzer Text aus „Mail-Texte – <adresse>.json“ (Mail-Skript Version 4)
+ const noPre=pre||'<div class="empty">Keine Vorschau vorhanden.</div>';
+ if(mCat(x)=='sec'){$('mbd').innerHTML=noPre+note('Sicherheitsmail (Codes, Anmelde-Links) – die gibt es aus Sicherheitsgründen nur in Gmail.');return}
+ (LOS.mailTexts?LOS.mailTexts(a.addr,tid):Promise.resolve(undefined)).then(r=>{if(!mine())return;const e=r&&r.e;
+  if(e&&e.n&&e.n.length&&e.n.some(n=>n.txt)){mailThreadHtml($('mbd'),e.n.map(n=>({from:n.from,at:Date.parse(n.d)||0,html:'',text:n.txt,files:[]})));
+   if(x.at&&Date.parse(e.h)<x.at-60000)$('mbd').insertAdjacentHTML('beforeend',note('Die neueste Antwort ist hier noch nicht dabei – kommt beim nächsten Lauf des Mail-Skripts (alle 2 Stunden). Bis dahin über „In Gmail öffnen“.'));return}
+  const old=x.at&&x.at<Date.now()-((r&&r.tage)||30)*864e5;
+  $('mbd').innerHTML=noPre+note(e&&e.sicher?'Sicherheitsmail (Codes, Anmelde-Links) – die gibt es aus Sicherheitsgründen nur in Gmail.':!r?'Für dieses Konto ist der ganze Text noch nicht da – das Mail-Skript holt ihn beim nächsten Lauf (alle 2 Stunden). Bis dahin über „In Gmail öffnen“.':old?'Den ganzen Text speichert das Mail-Skript nur für Mails der letzten '+((r&&r.tage)||30)+' Tage. Ältere öffnest du über „In Gmail öffnen“.':'Der ganze Text dieser Mail ist noch nicht da – kommt beim nächsten Lauf des Mail-Skripts (alle 2 Stunden). Bis dahin über „In Gmail öffnen“.')})
+ .catch(e=>{if(mine())$('mbd').innerHTML=noPre+note(e&&e.auth?'Google-Verbindung abgelaufen – oben bei ☁ neu verbinden.':'Ganzer Text konnte nicht geladen werden – über „In Gmail öffnen“ geht es immer.')});
 }
 let mLoading=false,mRedraw=false;
 setInterval(()=>{if(mRedraw&&view=='mails'&&!$('ov').classList.contains('on')&&!(document.activeElement&&document.activeElement.id=='mq')){mRedraw=false;vMails(false)}},1000);

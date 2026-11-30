@@ -453,7 +453,7 @@
     const j = JSON.parse(txt), out = { mails: [], news: [], days: +j.tage || 90, voll: !!j.voll };
     for (const e of (j.mails || [])) {
       const sec = SEC_RX.test((e.t || '') + ' ' + (e.from || '') + ' ' + (e.txt || ''));
-      const x = { at: Date.parse(e.d) || 0, from: nameOf(e.from), fa: addrOf(e.from), t: e.t || '(ohne Betreff)', un: !!e.un,
+      const x = { id: e.id || '', at: Date.parse(e.d) || 0, from: nameOf(e.from), fa: addrOf(e.from), t: e.t || '(ohne Betreff)', un: !!e.un,
         lab: String(e.lab || ''), txt: sec ? '' : mask(e.txt).slice(0, 220), link: safeUrl(e.link) };
       (e.nl || /Newsletter/.test(x.lab) ? out.news : out.mails).push(x);
     }
@@ -496,6 +496,18 @@
       return out;
     })().finally(() => { mhBusy = null });
     return mhBusy;
+  }
+  /* Ganzer Text der anderen Konten: „Mail-Texte – <adresse>.json“ (Mail-Skript Version 4, letzte 30 Tage)
+     Ergebnis: { e: Eintrag {h, n:[{from,d,txt}], sicher?} oder null, fertig, tage } · undefined = Datei fehlt (Skript noch alt) */
+  const mtMem = {};
+  async function mailTexts(addr, id) {
+    const fid = LS.get('mailDir', null); if (!fid) return undefined;
+    const f = (await find(`name='${esc('Mail-Texte – ' + addr + '.json')}' and '${fid}' in parents and trashed=false`))[0];
+    if (!f) return undefined;
+    let c = mtMem[addr];
+    if (!c || c.mod !== f.modifiedTime) { c = mtMem[addr] = { mod: f.modifiedTime, p: download(f.id).then(t => JSON.parse(t) || {}) }; c.p.catch(() => { if (mtMem[addr] === c) delete mtMem[addr] }) }
+    const j = await c.p, T = j.texte || {};
+    return { e: Object.prototype.hasOwnProperty.call(T, id) ? T[id] : null, fertig: !!j.fertig, tage: +j.tage || 30 };
   }
   /* Eine ganze Unterhaltung holen, damit das Life OS die Mail selbst anzeigen kann (Handy: Gmail-Links landen sonst nur im Posteingang) */
   function b64txt(data, cs) {
@@ -669,7 +681,7 @@
   window.LOS = {
     cfg: CFG, data: LS.get('data', null), hooks: null, started: false,
     changed, sync, login, trySilent, logout, badge, panel, gmailMarkRead, queueRead, setStatus,
-    mailHub, gmailThread, mailCache: () => { if (!mhMem) { const h = LS.get('mhub', null); if (h && h.ver === 3) mhMem = h } return mhMem }, gmailOpenRead, _parseMailNote: parseMailNote,
+    mailHub, gmailThread, mailTexts, mailCache: () => { if (!mhMem) { const h = LS.get('mhub', null); if (h && h.ver === 3) mhMem = h } return mhMem }, gmailOpenRead, _parseMailNote: parseMailNote,
     _merge3: merge3, _eq: eq, hasTok
   };
 })();
