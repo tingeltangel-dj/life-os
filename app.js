@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.25 (30.11. Mail-Gruppen untereinander)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.26 (30.11. Mails direkt im Life OS lesen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -187,7 +187,7 @@ function vMails(load){
  if(load!==false)mailLoad(false);
 }
 function mRes(h,A){
- const box=$('mres');if(!box)return;
+ const box=$('mres');if(!box)return;mItems=[];
  const sel=A.filter(a=>mAcc=='all'||a.addr==mAcc);
  const tag=(x,a)=>Object.assign({},x,{a});
  const [from,to,span]=mRange();
@@ -201,7 +201,7 @@ function mRes(h,A){
  const short=sel.filter(a=>(a.days||14)<span);
  const old=short.filter(a=>!a.live&&(a.days||14)<=14),shortTxt=(old.length?`${old.length==1?'1 Konto zeigt':old.length+' Konten zeigen'} nur die letzten 14 Tage (${old.map(a=>esc(mShort(a.addr))).join(', ')}) – dafür fehlt dort noch das Mail-Skript Version 3.`:'')+short.filter(a=>!old.includes(a)).map(a=>' '+esc(mShort(a.addr))+': nur '+(a.days||14)+' Tage.').join('');
  const chip=a=>`<span class="macc" style="--c:${a.c}"><i></i>${esc(mShort(a.addr))}</span>`;
- const row=x=>`<${x.link?'a':'div'} class="mrow ${x.un?'un':''}"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''} data-live="${x.a.live&&x.un&&x.id?esc(x.id):''}">
+ const row=x=>`<${x.link?'a':'div'} class="mrow ${x.un?'un':''}"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''} data-mi="${mItems.push(x)-1}">
   <div class="mhd">${mAcc=='all'?chip(x.a):''}<b>${esc(x.from)}</b><code>${mAge(x.at)}</code></div>
   <span class="msub">${x.un?'<em class="dot"></em>':''}${esc(x.t)}</span>
   ${x.txt?`<small>${esc(x.txt)}</small>`:''}${x.lab&&!SCRIPTLAB.test(x.lab)?`<span class="chip">${esc(x.lab)}</span>`:''}</${x.link?'a':'div'}>`;
@@ -212,7 +212,7 @@ function mRes(h,A){
  const keys=MGROUPS.filter(k=>by[k]);
  const cards=keys.map(k=>{const [ic,nm,shutDef]=mInfo(k),G=by[k],u=G.filter(x=>x.un).length,key='c-'+k,sh=q?0:(key in mFold.g?mFold.g[key]:(k=='ign'?1:0));
    return `<div class="card mcard mbig mgcard ${sh?'shut':''}" style="--c:${MGC[k]}"><h2 data-mg="${key}"><span><i class="mgi">${ic}</i>${esc(nm)}</span><span class="r"><em>${G.length}</em>${u&&mView.st!='neu'?`<span class="mnew">${u} neu</span>`:''}<span class="chev">▸</span></span></h2><div class="mbody mlist">${rows(key,G,row,5)}</div></div>`}).join('');
- const trow=x=>{const d=x._d,n=Math.round((d-new Date(new Date().toDateString()))/864e5);return `<${x.link?'a':'div'} class="mrow mt1"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}><b>${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}</b><span class="msub">${esc(x.t)}</span>${mAcc=='all'?chip(x.a):''}<code>${n==0?'heute':n==1?'morgen':'in '+n+' T.'}</code></${x.link?'a':'div'}>`};
+ const trow=x=>{const d=x._d,n=Math.round((d-new Date(new Date().toDateString()))/864e5);return `<${x.link?'a':'div'} class="mrow mt1"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''} data-mi="${mItems.push(x)-1}"><b>${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}</b><span class="msub">${esc(x.t)}</span>${mAcc=='all'?chip(x.a):''}<code>${n==0?'heute':n==1?'morgen':'in '+n+' T.'}</code></${x.link?'a':'div'}>`};
  const rgTxt=(MRG.find(r=>r[0]==mView.rg)||[])[1]||'',stTxt={neu:'ungelesen',alle:'',gel:'gelesen'}[mView.st];
  const empty=q?'Nichts gefunden.':mView.st=='neu'?'Alles gelesen ✓':'Keine Mails in diesem Zeitraum.';
  const selA=A.find(a=>a.addr==mAcc);
@@ -228,7 +228,36 @@ function mRes(h,A){
  document.querySelectorAll('.mtabs [data-acc]').forEach(b=>{const a=A.find(a=>a.addr==b.dataset.acc),n=a?cnt(a):A.reduce((s,a)=>s+cnt(a),0);let e=b.querySelector('em');if(!e){e=document.createElement('em');b.appendChild(e)}e.textContent=n||''});
  if($('mall'))$('mall').onclick=()=>{mAcc='all';mMore={};vMails(false)};
  box.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{mMore[b.dataset.more]=1;mRes(h,A)});
- box.querySelectorAll('[data-live]').forEach(el=>{if(el.dataset.live)el.addEventListener('click',()=>{LOS.gmailOpenRead(el.dataset.live).then(()=>{if(view=='mails')mRedraw=true}).catch(()=>{})})});
+ // Antippen = Mail direkt hier im Life OS lesen (Kevin 30.11.: am Handy landete der Gmail-Link nur im Posteingang). Strg/Mittelklick = wie früher Gmail im Browser
+ box.querySelectorAll('[data-mi]').forEach(el=>el.addEventListener('click',e=>{const x=mItems[+el.dataset.mi];if(!x)return;if(e.ctrlKey||e.metaKey||e.shiftKey){if(x.a&&x.a.live&&x.un&&x.id)LOS.gmailOpenRead(x.id).then(()=>{mRedraw=true}).catch(()=>{});return}e.preventDefault();mailSheet(x)}));
+}
+let mItems=[];
+const mTid=x=>x.id||((String(x.link||'').match(/#[a-z]+\/([0-9a-f]{10,})$/i)||[])[1])||'';
+function mWhen(t){if(!t)return '';const d=new Date(t);return `${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+function mailFrame(html){   // Mail-HTML abgeschottet anzeigen: keine Skripte, Links gehen nach draußen
+ const css='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; object-src \'none\'; img-src https: data:; style-src \'unsafe-inline\' https:; font-src https: data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>html{margin:0;padding:0}body{margin:0;padding:10px;background:#fff;color:#111;font:15px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap}</style>';
+ return `<iframe class="mfr" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" srcdoc="${esc(css+html)}"></iframe>`}
+function mailText(t){return `<div class="mtx">${esc(t).replace(/https?:\/\/[^\s<>"']+?(?=&gt;|&lt;|&quot;|[)\].,;!?]*(?:\s|$))/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</div>`}
+function mailSheet(x){
+ const cur=mailSheet.cur={},a=x.a||{},tid=a.live?mTid(x):'',gm=x.link?`<a class="btn g s" href="${esc(x.link)}" target="_blank" rel="noopener">In Gmail öffnen ↗</a>`:'';
+ sheet(`<div class="row"><b style="font-size:13px;color:var(--mu)">✉ ${esc(a.addr||'')}</b><button class="x" id="cl">✕</button></div>
+ <div class="mread"><h3>${esc(x.t||'(ohne Betreff)')}</h3>
+  <div class="mmeta"><b>${esc(x.from||'')}</b>${x.fa&&x.fa!=x.from?` <span>&lt;${esc(x.fa)}&gt;</span>`:''}<small>${mWhen(x.at)}</small></div>
+  <div id="mbd">${tid?'<div class="empty">Lade Mail …</div>':(x.txt?mailText(x.txt+' …'):'<div class="empty">Keine Vorschau vorhanden.</div>')+'<p class="sub mnote">Bei diesem Konto liefert das Mail-Skript bisher nur den Anfang der Mail. Den ganzen Text siehst du über „In Gmail öffnen“.</p>'}</div>
+  <div class="mact">${gm}</div></div>`);
+ $('sh').classList.add('mwide');
+ $('cl').onclick=()=>{close();render()};
+ if(tid&&x.un)LOS.gmailOpenRead(tid).then(()=>{x.un=false;mRedraw=true}).catch(()=>{});
+ if(!tid)return;
+ LOS.gmailThread(tid).then(L=>{const box=$('mbd');if(mailSheet.cur!==cur||!box||!$('ov').classList.contains('on'))return;if(!L.length){box.innerHTML='<div class="empty">Mail nicht gefunden – vielleicht gelöscht.</div>';return}
+  const one=(m,open)=>{const body=m.html?mailFrame(m.html):mailText(m.text||m.snip||''),fl=m.files.length?`<div class="mfiles">📎 ${m.files.map(esc).join(' · ')}</div>`:'';
+   return L.length==1?body+fl:`<details class="mmsg"${open?' open':''}><summary><b>${esc((m.from||'').replace(/\s*<.*>$/,'').replace(/^"|"$/g,''))}</b><small>${mWhen(m.at)}</small></summary>${body}${fl}</details>`};
+  box.innerHTML=(L.length>1?`<p class="sub" style="margin:0 0 6px">${L.length} Nachrichten in dieser Unterhaltung – die neueste ist offen.</p>`:'')+L.map((m,i)=>one(m,i==L.length-1)).join('');
+  const fit=(f,shrink)=>{try{const d=f.contentDocument;if(!d||!d.body)return;if(shrink)f.style.height='40px';f.style.height=Math.min(Math.max(d.documentElement.scrollHeight+4,80),20000)+'px'}catch(e){}};
+  box.querySelectorAll('iframe.mfr').forEach(f=>{f.addEventListener('load',()=>{fit(f,1);try{if(window.ResizeObserver)new ResizeObserver(()=>fit(f)).observe(f.contentDocument.body)}catch(e){}});setTimeout(()=>fit(f),400)});
+  box.querySelectorAll('details.mmsg').forEach(d=>d.addEventListener('toggle',()=>d.querySelectorAll('iframe.mfr').forEach(f=>fit(f))));
+  const last=box.querySelector('details.mmsg[open]');if(last)last.scrollIntoView({block:'start'});
+ }).catch(e=>{const box=$('mbd');if(mailSheet.cur===cur&&box)box.innerHTML=`<div class="empty">${e&&e.auth?'Google-Verbindung abgelaufen – oben bei ☁ neu verbinden.':'Mail konnte nicht geladen werden ('+esc((e&&e.message)||'Fehler')+').'}</div>`+(x.txt?mailText(x.txt+' …'):'')});
 }
 let mLoading=false,mRedraw=false;
 setInterval(()=>{if(mRedraw&&view=='mails'&&!$('ov').classList.contains('on')&&!(document.activeElement&&document.activeElement.id=='mq')){mRedraw=false;vMails(false)}},1000);
@@ -679,7 +708,7 @@ function vIdeen(){
 }
 
 /* ---------- Fenster ---------- */
-const sheet=h=>{$('sh').innerHTML=h;$('ov').classList.add('on')},close=()=>$('ov').classList.remove('on');
+const sheet=h=>{$('sh').classList.remove('mwide');$('sh').innerHTML=h;$('ov').classList.add('on')},close=()=>$('ov').classList.remove('on');
 $('ov').onclick=e=>{if(e.target.id=='ov'){close();render()}};
 const areaOpts=sel=>D.areas.map(a=>`<option value="${a.id}" ${a.id==sel?'selected':''}>${a.i} ${esc(a.n)}</option>`).join('');
 function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sleeping(t)),E=D.events.filter(e=>e.a==id&&days(e.d)>=0);

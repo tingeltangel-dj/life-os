@@ -497,6 +497,50 @@
     })().finally(() => { mhBusy = null });
     return mhBusy;
   }
+  /* Eine ganze Unterhaltung holen, damit das Life OS die Mail selbst anzeigen kann (Handy: Gmail-Links landen sonst nur im Posteingang) */
+  function b64txt(data, cs) {
+    const bin = atob(String(data || '').replace(/-/g, '+').replace(/_/g, '/')), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    try { return new TextDecoder(cs || 'utf-8').decode(u8) } catch (e) { return new TextDecoder('utf-8').decode(u8) }
+  }
+  async function gmailThread(id) {
+    const th = await (await api(GM + '/threads/' + encodeURIComponent(id) + '?format=full')).json();
+    const msgs = (th.messages || []).filter(m => !(m.labelIds || []).includes('DRAFT')).map(m => {
+      const hs = (m.payload || {}).headers || [], H = n => (hs.find(h => h.name.toLowerCase() === n) || {}).value || '';
+      const files = [];
+      const walk = (p, out) => {   // out = { html: [], text: [] }
+        if (!p) return out;
+        const ph = p.headers || [], PH = n => (ph.find(h => h.name.toLowerCase() === n) || {}).value || '';
+        const mt = (p.mimeType || '').toLowerCase(), cs = (PH('content-type').match(/charset=["']?([^"';\s]+)/i) || [])[1];
+        const inline = /^inline/i.test(PH('content-disposition')) || !!PH('content-id');
+        if (p.filename) { if (!(inline && /^image\//.test(mt))) files.push(p.filename); return out }
+        if (mt === 'multipart/alternative') {   // gleiche Mail in mehreren Formen → beste nehmen (HTML vor Text)
+          const subs = (p.parts || []).map(c => walk(c, { html: [], text: [] }));
+          const best = subs.filter(x => x.html.length).pop() || subs.filter(x => x.text.length).pop();
+          if (best) { out.html.push(...best.html); out.text.push(...best.text) }
+          return out;
+        }
+        if (/^multipart\//.test(mt)) { (p.parts || []).forEach(c => walk(c, out)); return out }
+        const b = p.body || {};
+        if (b.data || b.attachmentId) {   // sehr lange Texte schickt Google separat (attachmentId)
+          const v = { d: b.data, att: b.attachmentId, cs };
+          if (mt === 'text/html') out.html.push(v); else if (mt === 'text/plain') out.text.push(v);
+        }
+        return out;
+      };
+      const o = walk(m.payload, { html: [], text: [] });
+      return { id: m.id, from: H('from'), to: H('to'), cc: H('cc'), subj: H('subject'), at: +m.internalDate || 0, html: o.html, text: o.text, files, snip: m.snippet || '' };
+    });
+    const get = async (mid, L) => {
+      const out = [];
+      for (const v of L) {
+        try { if (!v.d && v.att) v.d = (await (await api(GM + '/messages/' + mid + '/attachments/' + v.att)).json()).data; if (v.d) out.push(b64txt(v.d, v.cs)) } catch (e) { if (e.auth) throw e }
+      }
+      return out;
+    };
+    for (const m of msgs) { const h = await get(m.id, m.html); m.html = h.join('<hr>'); m.text = m.html ? '' : (await get(m.id, m.text)).join('\n\n') }
+    return msgs;
+  }
   async function gmailOpenRead(id) { await gmailMarkRead([id]); const h = mhMem || LS.get('mhub', null); if (h) { mhMem = h; h.accounts.forEach(a => a.live && a.mails.concat(a.news).forEach(x => { if (x.id === id) x.un = false })); LS.set('mhub', h) } }
 
   /* ---------- Abgleich ---------- */
@@ -625,7 +669,7 @@
   window.LOS = {
     cfg: CFG, data: LS.get('data', null), hooks: null, started: false,
     changed, sync, login, trySilent, logout, badge, panel, gmailMarkRead, queueRead, setStatus,
-    mailHub, mailCache: () => { if (!mhMem) { const h = LS.get('mhub', null); if (h && h.ver === 3) mhMem = h } return mhMem }, gmailOpenRead, _parseMailNote: parseMailNote,
+    mailHub, gmailThread, mailCache: () => { if (!mhMem) { const h = LS.get('mhub', null); if (h && h.ver === 3) mhMem = h } return mhMem }, gmailOpenRead, _parseMailNote: parseMailNote,
     _merge3: merge3, _eq: eq, hasTok
   };
 })();
