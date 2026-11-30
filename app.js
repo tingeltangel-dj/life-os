@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='19 (30.11. alle Mails)';
+const APPV='20 (30.11. Mails aufgeräumt)';
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -98,22 +98,49 @@ const MCOL=['#ff4f9a','#33c4ea','#f5c84c','#3ddc84','#9b7bff','#ff8a5c','#2fd4c0
 let mAcc='all';
 /* Sortierung: erste passende Gruppe gewinnt. Erst Betreff+Absender, dann (nur für echte Themen) der Mail-Text. */
 const MCAT=[
- ['sec','🔐','Konten & Sicherheit',/sicherheitswarnung|security alert|neue anmeldung|new sign.?in|passwort|password|bestätigungscode|verification code|verifizier|zwei.?faktor|2fa|\bcode\b|-code\b|anmeldecode|sicherheitscode|einmal.?code|passcode|\botp\b|magic link|anmeldelink|sign.?in link|login code|accounts\.google\.com/i,1],
+ ['sec','🔐','Konten & Sicherheit',/sicherheitswarnung|security alert|neue anmeldung|new sign.?in|passwort|password|bestätigungscode|verification code|verifizier|zwei.?faktor|2fa|-code\b|is your .{1,30}code\b|dein [^ ]+code|code für|anmeldecode|neue[mns]? gerät|new device|sicherheitscode|einmal.?code|passcode|\botp\b|magic link|anmeldelink|sign.?in link|login code|accounts\.google\.com/i,1],
  ['ign','🔕','Bewusst ignoriert',/distrokid.*(kreditkarte|credit card|rechnungsdaten|billing|online bleibt|gelöscht|deleted|problem mit deinem|aktion erforderlich)|(kreditkarte|rechnungsdaten|online bleibt|gelöscht|problem mit deinem|aktion erforderlich).*distrokid/i,1],
- ['gig','🎤','Auftritte & Gigs',/booking|\bgig\b|auftritt|line.?up|\bgage\b|timetable|set.?time|veranstalter|\brider\b|soundcheck|anfahrt/i,0],
- ['kauf','🧾','Käufe, Tickets & Rechnungen',/bestellbestätigung|deine bestellung|ihre bestellung|order confirm|your order|receipt|quittung|kaufbeleg|deine tickets|your tickets|e-?ticket|\brechnung\b|invoice|license key|lizenzschlüssel|serial number|zahlungsbestätigung|payment received/i,0],
- ['deal','🏷️','Angebote & Deals',/black ?friday|cyber ?monday|black ?week|\bsale\b|% ?off|rabatt|\bdeals?\b|gutschein|angebot|\boffer\b|discount|cashback|\bfree new\b|specials?\b|letzte chance|last chance|nur noch heute|price on|for the price|bis zu -?\d+ ?%/i,1],
+ ['gig','🎤','Auftritte & Gigs',/booking(?!\.com)|\bgig\b|auftritt|line.?up|\bgage\b|timetable|set.?time|veranstalter|\brider\b|soundcheck|anfahrt/i,0],
+ ['kauf','🧾','Käufe, Tickets & Rechnungen',/bestellbestätigung|deine bestellung|ihre bestellung|order confirm|your order|receipt|quittung|kaufbeleg|(deine|ihre|your) tickets?\b|e-?ticket|ticketbestätigung|\brechnung\b|invoice|license key|lizenzschlüssel|serial number|zahlungsbestätigung|payment received|für deinen kauf|kaufbestätigung|thanks for your purchase|your purchase/i,0],
+ ['deal','🏷️','Angebote & Deals',/black ?friday|cyber ?monday|black ?week|\bsale\b|% ?off|rabatt|\bdeals?\b|gutschein|angebot|\boffer\b|discount|cashback|\bfree new\b|specials?\b|letzte chance|last chance|nur noch heute|price on|for the price|bis zu -?\d+ ?%|\btemu\b|shein|aliexpress/i,1],
  ['label','💿','Label & Releases',/\brelease\b|\blabel\b|mastering|premiere|bandcamp|beatport|compilation|\bpromo\b|\bdemo\b|\bep\b|remix|distrokid|spotify for artists|royalt/i,0],
  ['geld','💶','Geld & Steuer',/finanzamt|steuer|elster|\bbank\b|kontoauszug|gehalt|lohn|adp|paypal|überweisung|sparkasse|c24|etoro|depot|lastschrift/i,0],
  ['lern','🎓','Lernen',/mentoring|masterclass|\bkurs\b|course|webinar|tutorial|workshop/i,0]];
-const MCX={pers:['💬','Persönlich',0],upd:['📣','Updates & Infos',1],sonst:['📦','Sonstiges',0],nl:['📰','Newsletter & Werbung',1]};
-const MGROUPS=['gig','label','pers','kauf','geld','lern','sonst','upd','deal','nl','sec','ign'];
+const MCX={pers:['💬','Persönlich',0],musik:['🎚️','Musik-Dienste (Spotify, Ableton, Plugins …)',1],upd:['📣','Updates & Infos',1],sonst:['📦','Sonstiges',0],nl:['📰','Newsletter & Werbung',1]};
+const MSVC=/spotify|beatport|ableton|\blive 1\d|splice|distrokid|bandcamp|soundcloud|viberate|plugin|serum|xfer|native instruments|izotope|fabfilter|loopcloud|rone|traxsource|juno|landr|songtradr|labelradar|submithub|groover|musicinfo|believe|tunecore/i;
+const MFREE=/@(gmail|googlemail|gmx|web|yahoo|hotmail|outlook|live|icloud|me|t-online|freenet|aol|proton|protonmail|posteo|mail)\.(com|de|net|me|ch|at)$/i;
+/* echter Mensch? private Adresse, oder Vor-/Nachname steckt in der Adresse (max.muster@label.de) */
+function mHuman(x){const fa=x.fa||'';if(!fa||MBOT.test(fa))return false;if(MFREE.test(fa))return true;const loc=fa.split('@')[0].toLowerCase();
+ const nm=String(x.from||'').trim(),ws=nm.toLowerCase().split(/[^a-zäöüßáéíóúàèñç]+/).filter(Boolean);if(ws.length<2||/\bvon\b|\bfrom\b|\||team|newsletter|academy|records|music|official|invest|paket|gmbh|\bag\b|bank|shop|store|club|group|gruppe|service|support|versand|media|verlag|online|digital|\bapp\b|deals?/i.test(nm))return false;
+ return ws.some(w=>w.length>=3&&loc.includes(w))&&!/team|support|service|info|news|shop|store|hello|kontakt|contact|office|admin|billing/.test(loc)}
+const MGROUPS=['gig','pers','label','kauf','geld','lern','sonst','musik','upd','deal','nl','sec','ign'];
 const MBOT=/no.?reply|newsletter|notification|mailer|mailing|mailbot|^news|news@|^info@|support|service|^team|^hello@|marketing|^updates?@|account|^ticket@|archiv@|@emails?\.|@e\.|@mail\.|@connect\.|@em\.|bounce|promo|offers?@|^shop|kundenservice|^kontakt@|^contact@/i;
-function mCat(x){if(x._c)return x._c;if(x._nl&&!/sicherheit/i.test(x.lab||''))return x._c=['ign','sec'].find(k=>(MCAT.find(r=>r[0]==k)||[])[3].test((x.t||'')+' '+(x.from||'')+' '+(x.fa||'')))||(/black ?friday|sale|% ?off|rabatt|deal|gutschein|angebot|offer|discount/i.test(x.t||'')?'deal':'nl');const head=(x.t||'')+' '+(x.from||'')+' '+(x.fa||''),txt=x.txt||'';
- let c=(MCAT.find(r=>r[3].test(head))||[])[0];
- if(!c)c=(MCAT.find(r=>['gig','label','kauf','lern'].includes(r[0])&&r[3].test(txt))||[])[0];
- if(!c)c=x.fa&&!MBOT.test(x.fa)?'pers':(x.fa?'upd':'sonst');
- return x._c=c}
+function mCat(x){if(x._c)return x._c;
+ const head=(x.t||'')+' '+(x.from||'')+' '+(x.fa||''),txt=x.txt||'',test=k=>(MCAT.find(r=>r[0]==k)||[])[3].test(head),bot=MBOT.test(x.fa||'');
+ const human=mHuman(x),nl=x._nl||/newsletter/i.test(x.lab||'');
+ // Sicherheit – bei echten Menschen zählt ein „Code“ (z. B. Promo-Code) nicht
+ if(test('sec')&&!(human&&!/sicherheitswarnung|security alert|neue anmeldung|new sign.?in|passwort|password|verifizier|zwei.?faktor|2fa/i.test(head)))return x._c='sec';
+ if(test('ign'))return x._c='ign';
+ const gig=test('gig');
+ if(test('deal')&&!human&&!gig)return x._c='deal';
+ if(nl&&!human&&!gig)return x._c=test('kauf')?'kauf':'nl';
+ if(gig)return x._c='gig';
+ if(test('kauf'))return x._c='kauf';
+ if(test('geld'))return x._c='geld';
+ if(human){const c=['label','lern'].find(k=>test(k)||(MCAT.find(r=>r[0]==k)||[])[3].test(txt))||(MCAT.find(r=>r[0]=='gig')[3].test(txt)?'gig':'');return x._c=c||'pers'}
+ // Werbung von Spotify, Beatport & Co. → Musik-Dienste; Label-Themen von echten Firmen-Adressen bleiben „Label“
+ if(MSVC.test(head)||(bot&&test('label')))return x._c='musik';
+ if(test('label'))return x._c='label';
+ if(test('lern'))return x._c='lern';
+ return x._c=x.fa&&!bot?'sonst':(x.fa?'upd':'sonst')}
+/* frühestes Datum ab heute (bis 12 Monate) aus „15.05.27, 3. Januar, 2026-12-01“ – Belege von gestern oder Versionsnummern fallen raus */
+const MMON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
+function mNext(w){const t0=new Date(new Date().toDateString()),max=new Date(t0);max.setFullYear(max.getFullYear()+1);const out=[];const s=String(w||'').toLowerCase().replace('maerz','märz');
+ const add=(d,m,y)=>{if(m<0||m>11||d<1||d>31)return;let yy=y==null?t0.getFullYear():y<100?2000+y:y;let x=new Date(yy,m,d);if(y==null&&x<t0){if(t0-x<60*864e5)return;x=new Date(yy+1,m,d)}if(x.getDate()==d&&x>=t0&&x<=max)out.push(x)};
+ s.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,(_,y,m,d)=>add(+d,+m-1,+y));
+ s.replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?!\d)/g,(_,d,m,y)=>add(+d,+m-1,y?+y:null));
+ s.replace(new RegExp('\\b(\\d{1,2})\\.\\s?('+MMON.join('|')+')(?:\\s(\\d{4}))?','g'),(_,d,m,y)=>add(+d,MMON.indexOf(m),y?+y:null));
+ return out.sort((a,b)=>a-b)[0]||null}
 const mInfo=k=>{const r=MCAT.find(r=>r[0]==k);return r?[r[1],r[2],r[4]]:MCX[k]};
 const mImp=x=>!['sec','ign','deal','upd'].includes(mCat(x));
 const mRecentUn=x=>x.un&&x.at>=Date.now()-14*864e5&&mImp(x);   // Zähler: wichtige ungelesene der letzten 14 Tage
@@ -165,25 +192,26 @@ function mRes(h,A){
  const inR=x=>x.at>=from&&x.at<to;
  const stOk=x=>mView.st=='alle'||(mView.st=='neu'?x.un:!x.un);
  const M=sel.flatMap(a=>a.mails.map(x=>tag(x,a)).concat(a.news.map(x=>Object.assign(tag(x,a),{_nl:1})))).filter(x=>inR(x)&&stOk(x)&&hit(x)).sort((x,y)=>y.at-x.at);
- const T=sel.flatMap(a=>a.dates.map(x=>tag(x,a))).filter(hit).sort((x,y)=>y.at-x.at);
+ const T=sel.flatMap(a=>a.dates.map(x=>Object.assign(tag(x,a),{_d:mNext(x.when)}))).filter(x=>x._d&&hit(x)&&!['sec','ign','deal','nl','upd','musik'].includes(mCat(x))&&(mCat(x)!='kauf'||/ticket|einlass|veranstaltung|event|konzert|festival|zahlungsinformation|zahlungserinnerung|fällig|frist/i.test(x.t||''))).sort((x,y)=>x._d-y._d)
+  .filter((x,i,L)=>L.findIndex(y=>y.t==x.t&&+y._d==+x._d)==i);
  const short=sel.filter(a=>(a.days||14)<span);
- const shortTxt=short.map(a=>esc(mShort(a.addr))+': nur '+(a.days||14)+' Tage'+((a.days||14)<=14&&!a.live?' (mehr ab Mail-Skript Version 3)':'')).join(' · ');
+ const old=short.filter(a=>!a.live&&(a.days||14)<=14),shortTxt=(old.length?`${old.length} Konten zeigen nur die letzten 14 Tage (${old.map(a=>esc(mShort(a.addr))).join(', ')}) – dafür fehlt dort noch das Mail-Skript Version 3.`:'')+short.filter(a=>!old.includes(a)).map(a=>' '+esc(mShort(a.addr))+': nur '+(a.days||14)+' Tage.').join('');
  const chip=a=>`<span class="macc" style="--c:${a.c}"><i></i>${esc(mShort(a.addr))}</span>`;
  const row=x=>`<${x.link?'a':'div'} class="mrow ${x.un?'un':''}"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''} data-live="${x.a.live&&x.un&&x.id?esc(x.id):''}">
   <div class="mhd">${mAcc=='all'?chip(x.a):''}<b>${esc(x.from)}</b><code>${mAge(x.at)}</code></div>
   <span class="msub">${x.un?'<em class="dot"></em>':''}${esc(x.t)}</span>
   ${x.txt?`<small>${esc(x.txt)}</small>`:''}${x.lab&&!SCRIPTLAB.test(x.lab)?`<span class="chip">${esc(x.lab)}</span>`:''}</${x.link?'a':'div'}>`;
  const LIM=25;
- const rows=(key,G,fn)=>{const n=mMore[key]?G.length:Math.min(G.length,LIM);return G.slice(0,n).map(fn).join('')+(G.length>n?`<button class="mmore" data-more="${key}">+ ${G.length-n} weitere anzeigen</button>`:'')};
+ const rows=(key,G,fn,lim)=>{const n=mMore[key]?G.length:Math.min(G.length,lim||LIM);return G.slice(0,n).map(fn).join('')+(G.length>n?`<button class="mmore" data-more="${key}">+ ${G.length-n} weitere anzeigen</button>`:'')};
  const grp=(card,L,rowFn)=>{const by={};L.forEach(x=>{const c=mCat(x);(by[c]=by[c]||[]).push(x)});
   return MGROUPS.filter(k=>by[k]).map(k=>{const [ic,nm,shutDef]=mInfo(k),G=by[k],u=G.filter(x=>x.un).length,key=card+'-'+k,sh=q?0:(key in mFold.g?mFold.g[key]:shutDef);
    return `<div class="mgrp ${sh?'shut':''}"><div class="mgh" data-mg="${key}"><i>${ic}</i><b>${esc(nm)}</b><em>${G.length}</em>${u&&mView.st!='neu'?`<span class="mnew">${u} neu</span>`:''}<span class="chev">▸</span></div><div class="mgb">${rows(key,G,rowFn)}</div></div>`}).join('')};
- const trow=x=>`<${x.link?'a':'div'} class="mrow"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}><div class="mhd">${mAcc=='all'?chip(x.a):''}<b>${esc(x.when||'Frist')}</b><code>${mAge(x.at)}</code></div><span class="msub">${esc(x.t)}</span><small>von ${esc(x.from)}</small></${x.link?'a':'div'}>`;
+ const trow=x=>{const d=x._d,n=Math.round((d-new Date(new Date().toDateString()))/864e5);return `<${x.link?'a':'div'} class="mrow mt1"${x.link?` href="${esc(x.link)}" target="_blank" rel="noopener"`:''}><b>${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(2)}</b><span class="msub">${esc(x.t)}</span>${mAcc=='all'?chip(x.a):''}<code>${n==0?'heute':n==1?'morgen':'in '+n+' T.'}</code></${x.link?'a':'div'}>`};
  const rgTxt=(MRG.find(r=>r[0]==mView.rg)||[])[1]||'',stTxt={neu:'ungelesen',alle:'',gel:'gelesen'}[mView.st];
  const empty=q?'Nichts gefunden.':mView.st=='neu'?'Alles gelesen ✓':'Keine Mails in diesem Zeitraum.';
  box.innerHTML=`${short.length?`<p class="mwarn">ℹ ${shortTxt}</p>`:''}
- ${T.length?`<div class="card mcard ${mFold.t?'shut':''}" style="margin-bottom:12px"><h2 data-mf="t"><span><i class="ico" style="--c:var(--h-kalender)">⏰</i>Mögliche Termine &amp; Fristen</span><span class="r">${T.length} <span class="chev">▸</span></span></h2><div class="mbody">${grp('t',T,trow)}
-  <p class="sub" style="margin:8px 0 0">Automatisch erkannt (letzte 14 Tage) – nicht alles ist ein echter Termin. Sag Claude, was ins Life OS soll.</p></div></div>`:''}
+ ${T.length?`<div class="card mcard ${mFold.t?'shut':''}" style="margin-bottom:12px"><h2 data-mf="t"><span><i class="ico" style="--c:var(--h-kalender)">⏰</i>Kommende Termine aus Mails</span><span class="r">${T.length} <span class="chev">▸</span></span></h2><div class="mbody mlist">${rows('t',T,trow,3)}
+  <p class="sub" style="margin:8px 0 0">Nur kommende Termine aus den Mails (Belege und Werbung ausgeblendet). Sag Claude, was davon ins Life OS soll.</p></div></div>`:''}
  <div class="card mcard ${mFold.p?'shut':''}"><h2 data-mf="p"><span><i class="ico" style="--c:var(--h-leben)">✉</i>Posteingang</span><span class="r">${M.length} ${stTxt} · ${esc(rgTxt.replace(' …',''))} <span class="chev">▸</span></span></h2>
   <div class="mbody">${grp('p',M,row)||`<div class="empty">${empty}</div>`}</div></div>
  <div class="mfoot">${A.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.addr)} · ${a.live?'live':'Stand'} ${esc(a.upd||'')} · ${a.days||14} Tage</span>`).join('')}${(h.errors||[]).map(e=>`<span class="merr">⚠ ${esc(e)}</span>`).join('')}</div>`;
