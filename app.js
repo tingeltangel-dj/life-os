@@ -43,7 +43,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.29 (30.11. Mail-Check: wichtige Mails prüfen und übernehmen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.30 (01.12. Mail-Check folgt dem Konto-Filter, eigener Bereich ganz unten)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -220,9 +220,10 @@ function mRes(h,A){
  const empty=q?'Nichts gefunden.':mView.st=='neu'?'Alles gelesen ✓':'Keine Mails in diesem Zeitraum.';
  const selA=A.find(a=>a.addr==mAcc);
  box.innerHTML=`${selA?`<div class="mfilt" style="--c:${selA.c}"><i></i>Nur <b>${esc(selA.addr)}</b> · ${M.length} Mails<button id="mall">✕ Alle Konten</button></div>`:''}${short.length?`<p class="mwarn">ℹ ${shortTxt}</p>`:''}
- ${T.length||M.length||mcOpen().length?`<div class="mggrid">${mcCard(q)}${T.length?`<div class="card mcard mbig mgcard ${q?'':('c-t' in mFold.g?mFold.g['c-t']:1)?'shut':''}" style="--c:var(--h-kalender,#33c4ea)"><h2 data-mg="c-t"><span><i class="mgi">📅</i>Mails mit kommenden Terminen</span><span class="r"><em>${T.length}</em><span class="chev">▸</span></span></h2><div class="mbody mlist">${rows('t',T,trow,5)}
+ ${T.length||M.length?`<div class="mggrid">${T.length?`<div class="card mcard mbig mgcard ${q?'':('c-t' in mFold.g?mFold.g['c-t']:1)?'shut':''}" style="--c:var(--h-kalender,#33c4ea)"><h2 data-mg="c-t"><span><i class="mgi">📅</i>Mails mit kommenden Terminen</span><span class="r"><em>${T.length}</em><span class="chev">▸</span></span></h2><div class="mbody mlist">${rows('t',T,trow,5)}
   <p class="sub" style="margin:8px 0 0">Mails, in denen ein Termin in der Zukunft steht – sortiert nach Datum. Sag Claude, was davon ins Life OS soll.</p></div></div>`:''}${cards}</div>`:''}
  ${M.length?'':`<div class="card"><div class="empty">${empty}</div></div>`}
+ ${mcCard(q,selA,hit)}
  <div class="mfoot">${A.map(a=>`<span><i style="background:${a.c}"></i>${esc(a.addr)} · ${a.live?'live':'Stand'} ${esc(a.upd||'')} · ${a.days||14} Tage</span>`).join('')}${(h.errors||[]).map(e=>`<span class="merr">⚠ ${esc(e)}</span>`).join('')}</div>`;
  mcBind(box,h,A);
  box.querySelectorAll('[data-mg]').forEach(el=>el.onclick=()=>{const k=el.dataset.mg,g=el.closest('.mcard'),now=!g.classList.contains('shut');mFold.g[k]=now?1:0;mSaveFold();g.classList.toggle('shut',now)});
@@ -261,9 +262,13 @@ function mcPre(x,to){
  return{name:x.t,b:x.amt||'',cat:x.art=='abo'?'Abos':'Sonstiges',tag:x.tag||'',zahl:x.zahl||''}}
 function mcGo(x,to){if(to=='fin'){const tab=x.per=='jahr'?'jaehrlich':'monat';finSheet(null,tab,mcPre(x,'fin'))}else if(to=='todo')todoSheet(null,mcPre(x,'todo'));else if(to=='cal')evSheet(null,mcPre(x,'cal'));else waitSheet(null,mcPre(x,'wait'));mcPending=x.id}
 const mcDup=x=>{const n=s=>String(s||'').toLowerCase().replace(/[^a-z0-9äöüß]/g,'');const a=n(x.t);return a.length>2&&D.fin.monat.concat(D.fin.jaehrlich).some(f=>{const b=n(f.name);return b.length>2&&(a.includes(b)||b.includes(a))})};
-function mcAbos(){return mcOpen().filter(x=>x.art=='abo'&&x.amt&&x.per&&!mcDup(x))}
-function mcCard(q){const O=mcOpen(),done=mcList().filter(x=>x.st!='neu'&&x.t).sort((a,b)=>(b.dd||'').localeCompare(a.dd||'')).slice(0,15);if(!O.length&&!done.length)return '';
- const key='c-mc',sh=q?0:(key in mFold.g?mFold.g[key]:1),ab=mcAbos();
+// Kevin 01.12.: Mail-Check folgt dem Konto-Filter oben (und der Suche)
+let mcSel=null,mcHit=null;
+const mcAccOk=x=>!mcSel||String(x.acc||'').trim().toLowerCase()==String(mcSel.addr||'').trim().toLowerCase();
+const mcVis=()=>mcOpen().filter(x=>mcAccOk(x)&&(!mcHit||mcHit({t:x.t,from:x.from,txt:x.why})));
+function mcAbos(){return mcVis().filter(x=>x.art=='abo'&&x.amt&&x.per&&!mcDup(x))}
+function mcCard(q,selA,hit){mcSel=selA||null;mcHit=q?hit:null;const all=mcOpen(),O=mcVis(),other=all.length-O.length,done=mcList().filter(x=>x.st!='neu'&&x.t&&mcAccOk(x)).sort((a,b)=>(b.dd||'').localeCompare(a.dd||'')).slice(0,15);if(!all.length&&!mcList().some(x=>x.st!='neu'&&x.t))return '';
+ const ab=mcAbos();
  const rank={frist:0,rechnung:1,zahlung:2,termin:3,abo:4,warten:5,aufgabe:6,wichtig:7};
  const L=O.slice().sort((a,b)=>(rank[a.art]-rank[b.art])||((a.d||'9')<(b.d||'9')?-1:(a.d||'9')>(b.d||'9')?1:0)||(b.at||'').localeCompare(a.at||''));
  const when=x=>{const d=x.at?new Date(x.at):null;return d&&!isNaN(d)?pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2):''};
@@ -271,11 +276,11 @@ function mcCard(q){const O=mcOpen(),done=mcList().filter(x=>x.st!='neu'&&x.t).so
   ${x.why?`<small>${esc(x.why)}</small>`:''}<div class="mcmeta"><span class="chip">${nm}</span>${x.art=='abo'&&mcDup(x)?'<span class="mcin">✓ steht schon in Finanzen</span>':''}${x.d?`<span>📆 ${esc(fd(x.d))}</span>`:''}${x.from?`<span>${esc(x.from)}</span>`:''}${x.acc?`<span>${esc(mShort(x.acc))}</span>`:''}${when(x)?`<span>Mail ${when(x)}</span>`:''}</div>
   <div class="mcbtn">${['fin','todo','cal','wait'].map(t=>`<button class="btn s ${t==x.to?'':'g'}" data-mcgo="${x.id}:${t}">→ ${MCT[t]}</button>`).join('')}${x.mid||x.link?`<button class="btn g s" data-mcm="${x.id}">✉ Mail</button>`:''}<button class="btn g s mcx" data-mcx="${x.id}">Verwerfen</button></div></div>`};
  const drow=x=>`<div class="mcdone"><span>${x.st=='ok'?'✓ '+(MCT[x.to]||''):'✕ verworfen'}</span><b>${esc(x.t)}</b><button class="btn g s" data-mcu="${x.id}">↩ zurück</button></div>`;
- return `<div class="card mcard mbig mgcard mccard ${sh?'shut':''}" style="--c:#ffb020"><h2 data-mg="${key}"><span><i class="mgi">📥</i>Mail-Check</span><span class="r">${O.length?`<span class="mnew">${O.length} zu prüfen</span>`:'<em>✓</em>'}<span class="chev">▸</span></span></h2><div class="mbody">
+ return `<section class="mcsec" style="--c:#ffb020"><div class="mcsh"><i class="mgi">📥</i><div><b>Mail-Check</b><small>${selA?`nur <span style="color:${selA.c}">${esc(selA.addr)}</span>`:'alle Konten'}${q?' · passend zur Suche':''}</small></div>${O.length?`<span class="mnew">${O.length} zu prüfen</span>`:'<em>✓</em>'}</div><div class="card mccard"><div class="mbody">
   <p class="sub" style="margin:0 0 10px">Wichtiges aus deinen Mails (Zahlungen, Abos, Fristen, Termine, Aufgaben). Du entscheidest: übernehmen, wohin du willst, oder verwerfen. Der hervorgehobene Knopf ist mein Vorschlag.</p>
   ${ab.length?`<button class="btn mcall" id="mcall">${Date.now()-mcBulk<6000?'Wirklich '+(ab.length==1?'1 Abo':ab.length+' Abos')+' in Finanzen eintragen? Nochmal tippen':(ab.length==1?'🔁 Das neue Abo':'🔁 Alle '+ab.length+' neuen Abos')+' in Finanzen übernehmen'}</button>`:''}
-  ${L.map(row).join('')||'<div class="empty">Alles geprüft ✓</div>'}
-  ${done.length?`<button class="mmore" id="mcsd">${mcShowDone?'Entschiedene ausblenden':'Zuletzt entschieden ('+done.length+')'}</button>${mcShowDone?done.map(drow).join(''):''}`:''}</div></div>`}
+  ${L.map(row).join('')||`<div class="empty">${selA||q?'Hier nichts zu prüfen ✓':'Alles geprüft ✓'}</div>`}${other>0?`<p class="sub mcother">${other==1?'1 weiterer Eintrag':other+' weitere Einträge'} ${selA?'in anderen Konten':''}${selA&&q?' bzw. ':''}${q?'passt nicht zur Suche':''} – ${selA?'oben „Alle“ antippen':'Suche leeren'}, um ${other==1?'ihn':'sie'} zu sehen.</p>`:''}
+  ${done.length?`<button class="mmore" id="mcsd">${mcShowDone?'Entschiedene ausblenden':'Zuletzt entschieden ('+done.length+')'}</button>${mcShowDone?done.map(drow).join(''):''}`:''}</div></div></section>`}
 function mcBind(box,h,A){const re=()=>mRes(h,A),one=id=>mcList().find(x=>x.id==id);
  box.querySelectorAll('[data-mcgo]').forEach(b=>b.onclick=()=>{const [id,to]=b.dataset.mcgo.split(':'),x=one(+id);if(x)mcGo(x,to)});
  box.querySelectorAll('[data-mcx]').forEach(b=>b.onclick=()=>{const x=one(+b.dataset.mcx);if(!x)return;x.st='weg';x.dd=T0;save();re()});
