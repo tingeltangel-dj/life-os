@@ -285,7 +285,7 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 .mcsh{display:flex;align-items:center;gap:10px;margin:0 2px 10px}.mcsh>div{flex:1;min-width:0;display:flex;flex-direction:column}.mcsh b{font-size:17px}.mcsh small{font-size:12px;color:var(--mu);overflow-wrap:anywhere}.mcsh .mgi{font-style:normal;font-size:20px;width:36px;height:36px;border-radius:10px;display:inline-grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);flex:none}.mcsh>em{font-style:normal;color:var(--ok,#3ddc84)}
 .mcsec .mnew{font-size:11px;font-weight:700;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);border-radius:20px;padding:1px 8px;white-space:nowrap}
 .mcsec .mccard{border-left:3px solid var(--c)}.mcother{margin:8px 0 2px;font-size:12px}
-.mcall{width:100%;margin:0 0 6px}.mcin{color:var(--ok,#3ddc84)}
+.mcall{width:100%;margin:0 0 6px}.mcin{color:var(--ok,#3ddc84)}.mcauto{background:var(--item);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:12.5px}.mcauto>b{display:block;margin-bottom:4px}.mcauto>div{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:5px 0;border-top:1px dashed var(--line)}.mcauto>div span{flex:1;font-weight:600}.mcauto>div small{color:var(--mu);flex-basis:100%}.mcauto .btn{padding:4px 10px;min-height:0}.mcin{color:var(--ok,#3ddc84)}
 .mcdone{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:6px 2px;border-top:1px dashed var(--line)}.mcdone span{color:var(--mu);white-space:nowrap}.mcdone b{flex:1;font-weight:500;overflow-wrap:anywhere}
 /* 0.26 Mail-Leser */
 .sheet.mwide{max-width:860px;max-height:94vh;max-height:94dvh;padding-bottom:18px;overscroll-behavior:contain}
@@ -371,13 +371,13 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 <div id="gate" style="display:none"><div class="box"><img src="icon-192.png" alt=""><h1>Life <em>OS</em></h1>
 <p>Melde dich mit deinem Google-Konto an. Danach holt die App alles aus deinem Kevin-Vault und hält es dort aktuell.</p>
 <button id="gbtn">Mit Google verbinden</button><small id="gmsg"></small></div></div>
-<script src="config.js?v=31"></script>
-<script src="sync.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="sync.js?v=32"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=31";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=32";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';
