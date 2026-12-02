@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.37 (02.12. „Alle anzeigen“ bei Warte auf springt direkt zur Karte)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.38 (02.12. Kalender klassisch: Monat blättern, Tag antippen, direkt Termine eintragen, Uhrzeit-Feld)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -60,6 +60,7 @@ const PAGE={todos:['To-dos','Alles Offene nach Priorität – abhaken, bearbeite
 /* Einmalige Bereinigungen (Kevin-Wünsche). Läuft vor jedem Zeichnen, jede nur einmal. */
 function migrate(){const M=D.mig=D.mig||[];let ch=false;
  if(!M.includes('oma-weg')){D.todos=D.todos.filter(t=>!/zeit für oma und eltern/i.test(t.t||''));M.push('oma-weg');ch=true}   // 02.12.2026: braucht er nirgends
+ if(!M.includes('uhrzeit-z')){(D.events||[]).forEach(e=>{const m=!e.z&&String(e.t||'').match(/^(\d{1,2})(?::(\d\d))?\s*Uhr:?\s*/i);if(m&&+m[1]<24){e.z=pad(+m[1])+':'+(m[2]||'00');e.t=e.t.slice(m[0].length)}});M.push('uhrzeit-z');ch=true}   // 02.12.: „17 Uhr: …“ → Uhrzeit-Feld, sonst doppelt
  if(ch)setTimeout(save,0)}
 function render(){migrate();
  if(view!==mLastView){if(view=='mails')mFold.g={};mLastView=view}
@@ -888,8 +889,8 @@ function todoRow(t,showArea=true){const a=AR(t.a),dd=t.d?days(t.d):null;
 function bindTodos(){document.querySelectorAll('#v [data-done]').forEach(b=>b.onclick=()=>{const t=D.todos.find(x=>x.id==+b.dataset.done);tick(t);render();save()});
  document.querySelectorAll('#v [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));bindTg($('v'))}
 function focusList(){const o=open();const due=o.filter(t=>t.d&&days(t.d)<=2).sort((a,b)=>a.d.localeCompare(b.d));const hi=o.filter(t=>t.p==1&&!due.includes(t));return[...due,...hi].slice(0,6)}
-function evRow(e){const d=P(e.d),dd=days(e.d),a=AR(e.a);return `<div class="ev"><div class="date"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></div><div style="flex:1;min-width:0;font-size:14px">${e.gig?'🎤 ':e.dl?'⏰ ':''}${esc(e.t)}<div style="margin-top:3px"><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${e.ca?'<span class="chip">Datum ca.</span>':''}</div></div><div class="cd">${dd==0?'heute':dd==1?'morgen':'in '+dd+' T.'}</div><button class="x" data-eve="${e.id}">✎</button></div>`}
-function upcoming(n){return D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,n)}
+function evRow(e){const d=P(e.d),dd=days(e.d),a=AR(e.a);return `<div class="ev"><div class="date"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></div><div style="flex:1;min-width:0;font-size:14px">${e.gig?'🎤 ':e.dl?'⏰ ':''}${evTime(e)}${esc(e.t)}<div style="margin-top:3px"><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${e.ca?'<span class="chip">Datum ca.</span>':''}</div></div><div class="cd">${dd==0?'heute':dd==1?'morgen':'in '+dd+' T.'}</div><button class="x" data-eve="${e.id}">✎</button></div>`}
+function upcoming(n){return D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)||(a.z||'99').localeCompare(b.z||'99')).slice(0,n)}
 function bindEv(root=document){root.querySelectorAll('[data-eve]').forEach(b=>b.onclick=()=>evSheet(+b.dataset.eve))}
 
 function todoPanel(){const o=open(),T=TH(),C=tgCols(o);return `<div class="cols">${[1,2,3].map(p=>{const L=C[p];return `<div class="col"><h3><span class="dot" style="background:${PC(p)};color:${PC(p)}"></span>${['','Hoch','Mittel','Niedrig'][p]} <span class="chip">${L.length}</span></h3>${L.slice(0,5).map(tgRow).join('')||'<div class="empty">Leer 🎉</div>'}${L.length>5?`<a class="more" href="#todos">+ ${L.length-5} weitere →</a>`:''}</div>`}).join('')}</div>`}
@@ -897,6 +898,7 @@ function habToday(){return D.habits.map(h=>{const d=habDone(h),ic=(h.t.match(/^\
 function bindStart(){bindTodos();document.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{const L=D.hlog[WK]=D.hlog[WK]||{};const r=L[b.dataset.ht]=L[b.dataset.ht]||[0,0,0,0,0,0,0];r[todayIdx]=r[todayIdx]?0:1;save();refreshSide()})}
 /* ---------- 0.35 Startseite neu (Kevin, 02.12.2026): in 5 Sekunden wissen, was heute los ist ----------
    Oben das Wichtigste, nichts doppelt, kein Zoomen. Nexus raus, To-do-Spalten/Mails/Zahlen/Check-in-Liste liegen in ihren Reitern. */
+const evTime=e=>e.z?e.z+' · ':'';
 function slotRange(s){const m=String(s||'').match(/(\d{1,2})(?::(\d{2}))?(?:\s*[–-]\s*(\d{1,2})(?::(\d{2}))?)?/);if(!m)return null;
  return[+m[1]+(m[2]?+m[2]/60:0),m[3]!=null?+m[3]+(m[4]?+m[4]/60:0):null]}
 function dayBar(){const P=PLAN[shift(T0)]||PLAN.frei,now=new Date(),h=now.getHours()+now.getMinutes()/60;
@@ -909,9 +911,9 @@ function todayList(){const o=open().filter(t=>(t.d&&days(t.d)<=0)||t.p==1);
  return o.sort((a,b)=>(a.d||'9').localeCompare(b.d||'9')||a.p-b.p)}
 function h5Todo(t){const dd=t.d?days(t.d):null,tag=dd!=null&&dd<0?['überfällig','var(--red)']:dd==0?['heute','var(--cy)']:t.p==1?['wichtig','var(--p1)']:null;
  return `<div class="h5row"><button class="ck" data-done="${t.id}"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span>${tag?`<small style="color:${tag[1]}">${tag[0]}${dd!=null&&dd!=0?(dd<0?' · ':' · bis ')+fd(t.d):''}${t.g?' · '+esc(t.g):''}</small>`:t.g?`<small>${esc(t.g)}</small>`:''}</div></div>`}
-function h5Ev(e){return `<div class="h5row ev5" data-eve="${e.id}"><i>${e.gig?'🎤':e.dl?'⏰':'📅'}</i><div class="t">${esc(e.t)}</div></div>`}
+function h5Ev(e){return `<div class="h5row ev5" data-eve="${e.id}"><i>${e.gig?'🎤':e.dl?'⏰':'📅'}</i><div class="t">${evTime(e)}${esc(e.t)}</div></div>`}
 function heuteCard(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
- const evs=D.events.filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)),L=todayList(),N=6;
+ const evs=D.events.filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),L=todayList(),N=6;
  const sd=SG().filter(s=>s.dl&&s.st<7&&days(s.dl)<=0);
  return `<div class="card h5c" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute wichtig</span><span class="r">Morgen: ${esc(ST[0])}</span></h2>
  ${evs.map(h5Ev).join('')}${sd.map(s=>`<div class="h5row ev5" data-song="${s.id}"><i>⏰</i><div class="t">Song-Deadline: ${esc(s.t)}${days(s.dl)<0?`<small style="color:var(--red)">überfällig · ${fd(s.dl)}</small>`:''}</div></div>`).join('')}
@@ -920,10 +922,10 @@ function heuteCard(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const S
  ${L.length>N?`<a class="more" href="#todos">+ ${L.length-N} weitere wichtige →</a>`:''}</div>`}
 function weekCard(){const out=[];
  for(let i=1;i<=7;i++){const d=new Date(TODAY);d.setDate(d.getDate()+i);const ds=iso(d);
-  const ev=D.events.filter(e=>e.d==ds&&!/urlaub/i.test(e.t)),td=D.todos.filter(t=>!t.done&&t.d==ds&&t.p!=1),sd=SG().filter(s=>s.dl==ds&&s.st<7);
+  const ev=D.events.filter(e=>e.d==ds&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),td=D.todos.filter(t=>!t.done&&t.d==ds&&t.p!=1),sd=SG().filter(s=>s.dl==ds&&s.st<7);
   if(!ev.length&&!td.length&&!sd.length)continue;const sh=shift(ds),sl={früh:'Früh',spät:'Spät',frei:'frei',urlaub:'Urlaub',tag:'Tag'}[sh]||'';
   out.push(`<div class="h5day"><div class="h5d"><b>${i==1?'Morgen':WD[d.getDay()]+' '+pad(d.getDate())+'.'}</b><small class="${sh=='spät'?'sp':sh=='früh'?'fr':''}">${sl}</small></div><div class="h5dl">
-   ${ev.map(e=>`<div class="h5li" data-eve="${e.id}">${e.gig?'🎤 ':e.dl?'⏰ ':'📅 '}${esc(e.t)}${e.e&&e.e!=e.d?' (bis '+fd(e.e)+')':''}</div>`).join('')}
+   ${ev.map(e=>`<div class="h5li" data-eve="${e.id}">${e.gig?'🎤 ':e.dl?'⏰ ':'📅 '}${evTime(e)}${esc(e.t)}${e.e&&e.e!=e.d?' (bis '+fd(e.e)+')':''}</div>`).join('')}
    ${sd.map(s=>`<div class="h5li" data-song="${s.id}">⏰ Song-Deadline: ${esc(s.t)}</div>`).join('')}
    ${td.map(t=>`<div class="h5li" data-ed="${t.id}">☐ ${esc(t.t)}</div>`).join('')}</div></div>`)}
  const later=D.events.filter(e=>days(e.d)>7).sort((a,b)=>a.d.localeCompare(b.d))[0];
@@ -1017,16 +1019,40 @@ function vTodos(){
  <div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-finanzen)">✓</i>Erledigt (${done.length})</span> <button id="clr">Erledigte löschen</button></h2>${done.slice(0,15).map(t=>todoRow(t)).join('')||'<div class="empty">Noch nichts abgehakt.</div>'}</div>`;
  bindTodos();$('clr').onclick=()=>{D.todos=D.todos.filter(t=>!t.done);render();save()};
 }
+/* ---------- 0.38 Kalender klassisch (Kevin, 02.12.2026): Monat blättern, Tag antippen = Tag ansehen, nochmal antippen / + = Termin eintragen ---------- */
+let calOff=0,calSel=T0,calPicked=null;
+const evsOn=ds=>D.events.filter(e=>e.d==ds||(e.e&&e.d<ds&&e.e>=ds)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99'));
+const evCol=e=>e.gig?TH().hub.musik:e.dl?TH().p1:AR(e.a).c;
+function calMonth(){const m=new Date(TODAY.getFullYear(),TODAY.getMonth()+calOff,1),first=(m.getDay()+6)%7,n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+ let h=`<div class="card cal5"><div class="c5head"><button class="c5nav" data-cm="-1" aria-label="Monat zurück">‹</button><b>${MOL[m.getMonth()]} ${m.getFullYear()}</b><button class="c5nav" data-cm="1" aria-label="Monat vor">›</button>${calOff||calSel!=T0?'<button class="c5today" id="c5t">Heute</button>':''}</div>
+ <div class="c5grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<div class="c5wd">${x}</div>`).join('')}${'<div class="c5e"></div>'.repeat(first)}`;
+ for(let d=1;d<=n;d++){const s=iso(new Date(m.getFullYear(),m.getMonth(),d)),EA=evsOn(s),E=EA.filter(e=>!/urlaub/i.test(e.t)),sh=EA.length>E.length?'urlaub':shift(s),td=D.todos.filter(t=>!t.done&&t.d==s).length,past=s<T0;
+  h+=`<button class="c5d sh-${sh} ${s==T0?'today':''} ${s==calSel?'sel':''} ${past?'past':''}" data-cd="${s}"><span class="n">${d}</span>
+   <span class="c5ev">${E.slice(0,2).map(e=>`<em style="--c:${evCol(e)}">${esc(e.t.replace(/^\d{1,2}(:\d\d)?\s*Uhr:\s*/,''))}</em>`).join('')}${E.length>2?`<em class="more">+${E.length-2}</em>`:''}</span>
+   <span class="c5dots">${E.slice(0,3).map(e=>`<i style="background:${evCol(e)}"></i>`).join('')}${td?'<i class="td"></i>':''}</span></button>`}
+ return h+`</div><div class="c5leg"><span><i class="fr"></i>Früh</span><span><i class="sp"></i>Spät</span><span><i class="ur"></i>frei/Urlaub</span><span><i style="background:${TH().hub.musik}"></i>Gig</span><span><i style="background:${TH().p1}"></i>Deadline</span><span><i class="td"></i>To-do fällig</span></div></div>`}
+function calDay(){const s=calSel,d=P(s),sh=SH[shift(s)]||SH.frei,E=evsOn(s),T=D.todos.filter(t=>!t.done&&t.d==s),S=SG().filter(x=>x.dl==s&&x.st<7),dd=days(s);
+ return `<div class="card c5day"><h2><span><i class="ico" style="--c:var(--h-kalender)">◉</i>${WDL[d.getDay()]}, ${pad(d.getDate())}. ${MOL[d.getMonth()]}</span><span class="r">${dd==0?'heute':dd==1?'morgen':dd==-1?'gestern':dd>0?'in '+dd+' T.':'vor '+(-dd)+' T.'}</span></h2>
+ <div class="c5sh sh-${shift(s)}">${esc(sh[0])}${sh[2]&&sh[2]!='frei'?' · '+esc(sh[2]):''}</div>
+ ${E.map(e=>`<div class="c5row" data-eve="${e.id}"><i style="background:${evCol(e)}"></i><div><b>${e.gig?'🎤 ':e.dl?'⏰ ':''}${esc(e.t)}</b><small>${e.z?e.z+' Uhr · ':''}${AR(e.a).i} ${esc(AR(e.a).n)}${e.e&&e.e!=e.d?' · '+fd(e.d)+' – '+fd(e.e):''}</small></div><span class="x">✎</span></div>`).join('')}
+ ${S.map(x=>`<div class="c5row" data-song="${x.id}"><i style="background:${TH().p1}"></i><div><b>⏰ Song-Deadline: ${esc(x.t)}</b></div></div>`).join('')}
+ ${T.length?`<div class="sec">Fällige To-dos</div>${T.map(t=>`<div class="c5row" data-ed="${t.id}"><i class="td"></i><div><b>${esc(t.t)}</b></div><span class="x">✎</span></div>`).join('')}`:''}
+ ${!E.length&&!S.length&&!T.length?'<div class="empty">Nichts eingetragen.</div>':''}
+ <button class="btn w c5add" id="c5add">＋ Termin am ${pad(d.getDate())}.${pad(d.getMonth()+1)}. eintragen</button></div>`}
+function calRefresh(){const a=$('c5m'),b=$('c5day');if(!a||!b)return render();a.innerHTML=calMonth();b.innerHTML=calDay();bindCal()}
+function bindCal(){const v=$('v');
+ v.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{const s=b.dataset.cd;if(s==calPicked)return evSheet(0,{d:s});calSel=calPicked=s;calRefresh()});
+ v.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{calOff+=+b.dataset.cm;const m=new Date(TODAY.getFullYear(),TODAY.getMonth()+calOff,1);calSel=calOff==0?T0:iso(m);calPicked=null;calRefresh()});
+ if($('c5t'))$('c5t').onclick=()=>{calOff=0;calSel=T0;calPicked=null;calRefresh()};
+ $('c5add').onclick=()=>evSheet(0,{d:calSel});
+ const day=$('c5day');day.querySelectorAll('[data-eve]').forEach(b=>b.onclick=()=>evSheet(+b.dataset.eve));day.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));day.querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>songSheet(+b.dataset.song));
+ const g=v.querySelector('.c5grid');if(g){let x0=null,y0=0;g.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  g.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)){calOff+=dx<0?1:-1;const m=new Date(TODAY.getFullYear(),TODAY.getMonth()+calOff,1);calSel=calOff==0?T0:iso(m);calPicked=null;calRefresh()}},{passive:true})}}
 function vCal(){
- const m0=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);let h='';
- for(let k=0;k<2;k++){const m=new Date(m0.getFullYear(),m0.getMonth()+k,1),first=(m.getDay()+6)%7,n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
-  h+=`<div class="card"><h2><span><i class="ico" style="--c:var(--h-kalender)">▦</i>${MOL[m.getMonth()]} ${m.getFullYear()}</span></h2><div class="mini">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<div class="h">${x}</div>`).join('')}${'<div></div>'.repeat(first)}`;
-  for(let d=1;d<=n;d++){const s=iso(new Date(m.getFullYear(),m.getMonth(),d)),ev=D.events.find(e=>e.d==s||(e.e&&s>e.d&&s<=e.e)),sh=SH[shift(s)];
-   h+=`<div class="d ${s==T0?'today':''} ${sh[1]}" title="${sh[0]}${ev?' · '+esc(ev.t):''}">${d}${ev?`<i style="background:${ev.gig?TH().hub.musik:ev.dl?TH().p1:TH().cy}"></i>`:''}</div>`}
-  h+=`</div><div class="row" style="font-size:11px;color:var(--mu);justify-content:flex-start;gap:12px;flex-wrap:wrap"><span><span class="dot" style="background:#ffd36b55"></span> Früh</span><span><span class="dot" style="background:#3ee8ff55"></span> Spät</span><span><span class="dot" style="background:#5ef2c955"></span> frei/Urlaub</span><span><span class="dot" style="background:#ff7aa8"></span> Gig</span><span><span class="dot" style="background:#ff6b8a"></span> Deadline</span></div></div>`}
- $('v').innerHTML=`<div class="grid"><div class="stack">${h}<div class="card"><h2><span><i class="ico" style="--c:var(--h-kalender)">◑</i>Schicht-Rhythmus</span></h2><p class="sub" style="margin:0 0 10px">Ab ${fd(D.shifts.base)} beginnt eine <b>${D.shifts.baseType}</b>-Woche, danach im Wechsel. Urlaub oder Tagschicht trägst du als Ausnahme ein.</p><button class="btn g s" id="exc">+ Ausnahme / Urlaub</button></div></div>
- <div class="card"><h2><span><i class="ico" style="--c:var(--h-kalender)">⏰</i>Termine & Deadlines</span> <button id="ne">+ Termin</button></h2>${upcoming(30).map(evRow).join('')||'<div class="empty">Keine Termine.</div>'}</div></div>`;
- bindEv($('v'));$('ne').onclick=()=>evSheet(0);$('exc').onclick=excSheet;
+ $('v').innerHTML=`<div class="c5wrap"><div id="c5m">${calMonth()}</div><div class="c5side"><div id="c5day">${calDay()}</div>
+ <div class="card"><h2><span><i class="ico" style="--c:var(--h-kalender)">⏰</i>Als Nächstes</span><button id="ne">+ Termin</button></h2>${upcoming(12).map(evRow).join('')||'<div class="empty">Keine Termine.</div>'}</div>
+ <div class="card"><h2><span><i class="ico" style="--c:var(--h-kalender)">◑</i>Schicht-Rhythmus</span></h2><p class="sub" style="margin:0 0 10px">Ab ${fd(D.shifts.base)} beginnt eine <b>${D.shifts.baseType}</b>-Woche, danach im Wechsel. Urlaub oder Tagschicht trägst du als Ausnahme ein.</p><button class="btn g s" id="exc">+ Ausnahme / Urlaub</button></div></div></div>`;
+ bindEv($('v'));bindCal();$('ne').onclick=()=>evSheet(0,{d:calSel});$('exc').onclick=excSheet;
 }
 function habitWeek(){
  const mon=monday(TODAY),L=D.hlog[WK]||{};let h=`<table class="hab"><tr><th></th>${[0,1,2,3,4,5,6].map(i=>{const d=new Date(mon);d.setDate(d.getDate()+i);return `<th class="${iso(d)==T0?'today':''}">${['Mo','Di','Mi','Do','Fr','Sa','So'][i]}</th>`}).join('')}<th></th></tr>`;
@@ -1134,10 +1160,11 @@ function todoSheet(id,pre){const t=id?D.todos.find(x=>x.id==id):Object.assign({i
 }
 function evSheet(id,pre){const e=id?D.events.find(x=>x.id==id):Object.assign({id:D.next,t:'',d:T0,a:'musik',_n:1},pre||{});
  sheet(`<div class="row"><b style="font-size:18px">${id?'Termin bearbeiten':'Neuer Termin'}</b><button class="x" id="cl">✕</button></div>
- <label>Was?</label><input id="et" value="${esc(e.t)}"><div class="g2"><div><label>Datum</label><input type="date" id="ed" value="${e.d}"></div><div><label>Bereich</label><select id="ea">${areaOpts(e.a)}</select></div></div>
+ <label>Was?</label><input id="et" value="${esc(e.t)}" placeholder="z. B. Session mit Mark, Gig in Leipzig …"><div class="g2"><div><label>Datum</label><input type="date" id="ed" value="${e.d}"></div><div><label>Uhrzeit (optional)</label><input type="time" id="ez" value="${esc(e.z||'')}"></div></div>
+ <div class="g2"><div><label>Bis (mehrtägig, optional)</label><input type="date" id="ee" value="${esc(e.e||'')}" min="${e.d}"></div><div><label>Bereich</label><select id="ea">${areaOpts(e.a)}</select></div></div>
  <label>Art</label><select id="ek"><option value="">Termin</option><option value="gig" ${e.gig?'selected':''}>🎤 Gig</option><option value="dl" ${e.dl?'selected':''}>⏰ Deadline</option></select>
  <div class="row" style="margin-top:12px">${id?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=close;$('ok').onclick=()=>{e.t=$('et').value.trim();if(!e.t)return;e.d=$('ed').value||T0;e.a=$('ea').value;const k=$('ek').value;e.gig=k=='gig';e.dl=k=='dl';if(e._n){delete e._n;D.next++;D.events.push(e);mcAfter('cal')}close();render();save()};
+ $('ed').oninput=()=>{$('ee').min=$('ed').value};$('cl').onclick=close;$('ok').onclick=()=>{e.t=$('et').value.trim();if(!e.t)return;if($('ee').value&&$('ee').value<$('ed').value){$('ee').focus();$('ee').style.borderColor='var(--red)';return}e.d=$('ed').value||T0;e.a=$('ea').value;const z=$('ez').value,ee=$('ee').value;if(z)e.z=z;else delete e.z;if(ee&&ee>e.d)e.e=ee;else delete e.e;const k=$('ek').value;e.gig=k=='gig';e.dl=k=='dl';if(e._n){delete e._n;D.next++;D.events.push(e);mcAfter('cal')}close();render();save()};
  if(id)$('del').onclick=()=>{D.events=D.events.filter(x=>x.id!=id);close();render();save()};
 }
 function excSheet(){sheet(`<div class="row"><b style="font-size:18px">Schicht-Ausnahme</b><button class="x" id="cl">✕</button></div>
