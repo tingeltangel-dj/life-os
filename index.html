@@ -453,6 +453,8 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 .n5li:hover b{color:var(--cy)}.n5more{display:block;font-size:12px;color:var(--cy);text-decoration:none;padding:8px 2px 0}
 @media(max-width:420px){.n5{height:290px}.n5n{width:92px}.n5n em{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.n5l line,.n5core,.n5core:before,.n5n,.n5n.hot i:after{animation:none}}
+
+.card.jumped{animation:jmp 1.6s ease-out}@keyframes jmp{0%,30%{border-color:var(--cy);box-shadow:0 0 0 2px color-mix(in srgb,var(--cy) 35%,transparent)}100%{box-shadow:none}}
 </style></head><body>
 <canvas id="stars"></canvas><div class="floor"></div>
 <div class="wrap" id="root"></div>
@@ -466,7 +468,7 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=36";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=37";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';

@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.36 (02.12. Neuer animierter Nexus ohne Zoom, Kacheln & Lebensbereiche raus)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.37 (02.12. „Alle anzeigen“ bei Warte auf springt direkt zur Karte)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -93,7 +93,12 @@ function render(){migrate();
  ({start:vStart,todos:vTodos,kalender:vCal,finanzen:vFin,musik:vMusik,mails:vMails,projekte:vProj,ideen:vProj})[view]();
 }
 addEventListener('keydown',e=>{if($('ov').classList.contains('on'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='k'){const f=$('qi')||$('pq');if(f){e.preventDefault();f.focus();f.select()}}});
-window.onhashchange=()=>{view=(location.hash||'#start').slice(1);render();window.scrollTo(0,0)};
+/* Sprung-Links (data-jump="id"): Reiter wechseln und direkt zur Karte scrollen (Kevin 02.12.: „Alle anzeigen“ bei Warte auf → gleich dort landen) */
+let jumpTo=null;document.addEventListener('click',e=>{const j=e.target.closest&&e.target.closest('[data-jump]');if(j)jumpTo=j.dataset.jump},true);
+function doJump(){const id=jumpTo;jumpTo=null;const el=id&&$(id);if(!el){window.scrollTo(0,0);return}
+ window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-12));const tb=document.querySelector('.top'),tbb=tb?tb.getBoundingClientRect().bottom:0,et=el.getBoundingClientRect().top;if(tbb>0&&tbb+12>et)window.scrollBy(0,et-tbb-12);   // nur wenn die Kopfleiste oben stehen bleibt
+ el.classList.remove('jumped');void el.offsetWidth;el.classList.add('jumped')}
+window.onhashchange=()=>{view=(location.hash||'#start').slice(1);render();doJump()};
 
 
 /* ---------- Mails: alle Gmail-Konten ---------- */
@@ -679,7 +684,7 @@ function heutePanel(){const st=shift(T0),S=SH[st]||SH.frei,P=PLAN[st]||PLAN.frei
  <div class="hgrid"><div><div class="sec" style="margin-top:0">Top 3 für heute</div>${f.map((t,i)=>`<div class="top3"><b>${i+1}</b><span>${esc(t.t)}</span><button class="ck" data-done="${t.id}"></button></div>`).join('')||'<div class="empty">Nichts Dringendes – Zeit fürs Studio 🎛</div>'}
  ${evs.length?`<div class="sec">Termine heute</div>${evs.map(e=>`<div class="top3"><b>●</b><span>${esc(e.t)}</span></div>`).join('')}`:''}</div>
  <div><div class="sec" style="margin-top:0">Dein Tag</div>${P.map(([a,b])=>`<div class="slot"><span>${a}</span><code>${b}</code></div>`).join('')}</div></div></div>`}
-function waitPanel(){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));return `<div class="card"><h2><span><i class="ico" style="--c:var(--h-warten)">⏳</i>Warte auf …</span><button data-wt="0">+ Neu</button></h2>${L.map(w=>{const s=since(w.since);return `<div class="trk" data-wt="${w.id}"><div class="t"><b>${esc(w.who)}</b><small>${esc(w.what)}</small>${w.next?`<small class="nx">→ ${esc(w.next)}</small>`:''}</div><span class="chip" style="${s>=10?'color:var(--p1);border-color:var(--p1)':''}">${s==null?'seit ?':s==0?'seit heute':'seit '+s+' T.'}</span></div>`}).join('')||'<div class="empty">Du wartest gerade auf niemanden.</div>'}</div>`}
+function waitPanel(){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));return `<div class="card" id="warteauf"><h2><span><i class="ico" style="--c:var(--h-warten)">⏳</i>Warte auf …</span><button data-wt="0">+ Neu</button></h2>${L.map(w=>{const s=since(w.since);return `<div class="trk" data-wt="${w.id}"><div class="t"><b>${esc(w.who)}</b><small>${esc(w.what)}</small>${w.next?`<small class="nx">→ ${esc(w.next)}</small>`:''}</div><span class="chip" style="${s>=10?'color:var(--p1);border-color:var(--p1)':''}">${s==null?'seit ?':s==0?'seit heute':'seit '+s+' T.'}</span></div>`}).join('')||'<div class="empty">Du wartest gerade auf niemanden.</div>'}</div>`}
 function logPanel(){const L=D.log||[];return `<div class="card mt"><h2><span><i class="ico" style="--c:var(--h-leben)">⌁</i>Check-in mit Claude</span><span class="r">${L[0]?'Zuletzt '+fdt(L[0].at):'noch keiner'}</span></h2>
  <div class="hgrid"><div><div class="sec" style="margin-top:0">Was sich geändert hat</div>${L.slice(0,3).map(c=>`<div class="logc"><code>${fdt(c.at)}</code>${c.items.map(i=>`<div class="li">${esc(i)}</div>`).join('')}</div>`).join('')||'<div class="empty">Schreib Claude kurz, was offen ist – das Update erscheint hier.</div>'}</div>
  <div id="mailbox">${mailList()}</div></div></div>`}
@@ -931,7 +936,7 @@ function songsCard(){const A=SG().filter(s=>sFoc(s)&&!s.wait).sort(sSort),W=SG()
  ${A.length>4?`<a class="more" href="#musik">+ ${A.length-4} weitere im Fokus →</a>`:''}
  ${W.length?`<a class="h5later" href="#musik">⏳ ${W.length} Songs warten auf andere (Label/Partner) →</a>`:''}</div>`}
 function waitCard(){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));
- return `<div class="card h5c" style="order:5"><h2><span><i class="ico" style="--c:var(--h-warten)">⏳</i>Warte auf …</span><span><a href="#musik" style="margin-right:10px">Alle ${L.length} →</a><button data-wt="0">+ Neu</button></span></h2>
+ return `<div class="card h5c" style="order:5"><h2><span><i class="ico" style="--c:var(--h-warten)">⏳</i>Warte auf …</span><span><a href="#musik" data-jump="warteauf" style="margin-right:10px">Alle ${L.length} →</a><button data-wt="0">+ Neu</button></span></h2>
  ${L.slice(0,3).map(w=>{const s=since(w.since);return `<div class="h5row ev5" data-wt="${w.id}"><div class="t"><b>${esc(w.who)}</b>${w.next?`<small>→ ${esc(w.next)}</small>`:`<small>${esc(w.what)}</small>`}</div><span class="chip" style="${s>=10?'color:var(--p1);border-color:var(--p1)':''}">${s==null?'seit ?':s==0?'seit heute':'seit '+s+' T.'}</span></div>`}).join('')||'<div class="empty">Du wartest gerade auf niemanden.</div>'}</div>`}
 function checkinLine(){const L=D.log||[];return `<button class="h5ci" id="h5ci"><i>⌁</i><span>Check-in mit Claude · ${L[0]?'zuletzt '+fdt(L[0].at):'noch keiner'}</span><em>Ansehen ›</em></button>`}
 function checkinSheet(){const L=D.log||[];sheet(`<div class="row"><b style="font-size:17px">⌁ Check-ins mit Claude</b><button class="x" id="cl">✕</button></div>
@@ -964,7 +969,7 @@ function n5List(k){const li=(attr,ic,t,s,c)=>`<div class="n5li" ${attr}><i style
  if(k=='mails'){const L=mcOpen();return (L.slice(0,5).map(x=>li('data-n5go="#mails"','✉',esc(x.t),esc([x.from,x.art=='abo'&&x.amt?eur(x.amt):''].filter(Boolean).join(' · ')))).join('')||'<div class="empty">Im Mail-Check ist nichts offen.</div>')+more('#mails','Zu den Mails')}
  if(k=='finanzen'){const t=ftot(),A=(D.fin.monat||[]).filter(active).sort((a,b)=>(+b.b||0)-(+a.b||0));
   return li('data-n5go="#finanzen"','◆','Bleibt im Monat: '+eur(t.r),'Einnahmen '+eur(t.e)+' · Ausgaben '+eur(t.a+t.j),t.r<0?'var(--red)':'var(--h-finanzen)')+A.slice(0,4).map(x=>li('data-n5go="#finanzen"','·',esc(x.name||x.n||x.t||''),eur(+x.b)+(x.bis?' · noch '+left(x)+' Mon.':''))).join('')+more('#finanzen','Zu den Finanzen')}
- if(k=='warten'){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));return L.slice(0,5).map(w=>{const s0=since(w.since),s=s0!=null&&s0<0?null:s0;return li(`data-wt="${w.id}"`,'⏳',esc(w.who),(s==null?'':s==0?'seit heute · ':'seit '+s+' T. · ')+esc(w.next||w.what),s>=10?'var(--p1)':'')}).join('')+more('#musik','Alle '+L.length+' anzeigen')||'<div class="empty">Du wartest auf niemanden.</div>'}
+ if(k=='warten'){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));return L.slice(0,5).map(w=>{const s0=since(w.since),s=s0!=null&&s0<0?null:s0;return li(`data-wt="${w.id}"`,'⏳',esc(w.who),(s==null?'':s==0?'seit heute · ':'seit '+s+' T. · ')+esc(w.next||w.what),s>=10?'var(--p1)':'')}).join('')+`<a class="n5more" href="#musik" data-jump="warteauf">Alle ${L.length} anzeigen →</a>`||'<div class="empty">Du wartest auf niemanden.</div>'}
  return ''}
 function n5Facts(){const F=[],o=open();
  o.filter(t=>t.d&&days(t.d)<0).slice(0,2).forEach(t=>F.push(['⚠️','Überfällig: '+t.t]));
