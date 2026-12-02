@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.33 (02.12. To-do-Gruppen zum Aufklappen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.34 (02.12. Song-Pipeline mit Checklisten, Song-To-dos und Tagebuch)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -411,8 +411,8 @@ function MODS(){const t=TH(),H=t.hub,o=open(),ev=D.events.filter(e=>days(e.e||e.
  gig=ev.find(e=>e.gig),hd=D.habits.filter(habDone).length,gAvg=Math.round(D.goals.reduce((s,g)=>s+g.p,0)/(D.goals.length||1)),low=[...D.areas].sort((a,b)=>a.s-b.s);
  const K=id=>(D.kpis.find(k=>k.id==id)||{}).v||'–';
  return [
- {id:'musik',n:'MUSIK',c:H.musik,pos:[-.36,-.68],sub:gig?`Gig in ${days(gig.d)} T.`:'Studio',kids:[{n:'TRACKS',s:(D.tracks||[]).length+' in Arbeit'},{n:'INSTAGRAM',s:K('ig')},{n:'BEATPORT',s:K('bp')},{n:'NÄCHSTER GIG',s:gig?short(gig.t.split(/[,–]/)[0],14)+' · '+days(gig.d)+' T.':'–'}],
-  items:()=>[...(D.tracks||[]).map(x=>({t:'♫ '+x.t+(x.with?' · '+x.with:''),s:x.next||'',c:H.musik,go:()=>trackSheet(x.id)})),...D.events.filter(e=>(e.gig||e.dl)&&days(e.d)>=0).map(e=>({t:e.t,s:fd(e.d),c:e.gig?H.musik:t.p1,go:()=>evSheet(e.id)})),...D.kpis.map(k=>({t:k.l+': '+k.v,s:k.s,c:H.musik,go:()=>kpiSheet(k.id)}))]},
+ {id:'musik',n:'MUSIK',c:H.musik,pos:[-.36,-.68],sub:gig?`Gig in ${days(gig.d)} T.`:'Studio',kids:[{n:'SONGS',s:SG().filter(sFoc).length+' im Fokus'},{n:'INSTAGRAM',s:K('ig')},{n:'BEATPORT',s:K('bp')},{n:'NÄCHSTER GIG',s:gig?short(gig.t.split(/[,–]/)[0],14)+' · '+days(gig.d)+' T.':'–'}],
+  items:()=>[...SG().filter(sFoc).sort(sSort).map(x=>({t:'♫ '+x.t+' · '+SST[x.st][0],s:sNext(x),c:H.musik,go:()=>songSheet(x.id)})),...D.events.filter(e=>(e.gig||e.dl)&&days(e.d)>=0).map(e=>({t:e.t,s:fd(e.d),c:e.gig?H.musik:t.p1,go:()=>evSheet(e.id)})),...D.kpis.map(k=>({t:k.l+': '+k.v,s:k.s,c:H.musik,go:()=>kpiSheet(k.id)}))]},
  {id:'projekte',n:'PROJEKTE',c:H.projekte,pos:[.36,-.68],sub:PJ('läuft').length+' laufen',kids:Object.keys(PG).map(k=>({n:PG[k][1],s:PJ(k).length+' Projekte',c:PGC(k,t),f:k})),
   items:()=>{const G=Object.keys(PG);if(!PG[NX.sub])return G.map(k=>({t:PG[k][0],s:PJ(k).length+' Projekte',c:PGC(k,t),go:()=>{NX.sub=k}}));
    const L=PJ(NX.sub).map(p=>({t:p.t,s:NX.sub=='fertig'?(p.rate?remo(p.rate)+' ':'☆ ')+short(p.rate?(p.lesson||'fertig'+(p.done?' · '+fd(p.done):'')):'Noch nicht bewertet – antippen',30):short((NX.sub=='queue'?PST[p.st][0]+(p.next?' · ':''):'')+(p.next||''),($('nexus')?.clientWidth||900)<560?30:34),c:p.st=='läuft'?t.ok:p.st=='bald'?t.cy:p.st=='idee'?t.amb:t.mu,go:()=>projSheet(p.id)}));
@@ -448,8 +448,8 @@ function nxTree(){const t=TH(),H=t.hub,M=MODS(),o=open(),ev=D.events.filter(e=>d
  add('root',null,0,'LIFE SCORE',String(score()),t.amb,{fit:1});
  M.forEach(m=>add(m.id,'root',1,m.n,m.sub,m.c,{zoom:1}));
  /* Musik */
- add('mu:tr','musik',2,'Tracks',(D.tracks||[]).length+' in Arbeit',H.musik,{zoom:1});
- (D.tracks||[]).forEach(x=>add('tr:'+x.id,'mu:tr',3,x.t+(x.with?' · '+x.with:''),x.next||'',H.musik,{go:()=>trackSheet(x.id)}));
+ add('mu:tr','musik',2,'Songs',SG().filter(sFoc).length+' im Fokus',H.musik,{zoom:1});
+ SG().filter(sFoc).sort(sSort).forEach(x=>add('tr:'+x.id,'mu:tr',3,x.t+' · '+SST[x.st][0],sNext(x),H.musik,{go:()=>songSheet(x.id)}));
  const gd=D.events.filter(e=>(e.gig||e.dl)&&days(e.d)>=0);add('mu:gig','musik',2,'Gigs & Deadlines',gd.length+' anstehend',t.p1,{zoom:1});
  gd.forEach(e=>add('mg:'+e.id,'mu:gig',3,e.t,fd(e.d),e.gig?H.musik:t.p1,{go:()=>evSheet(e.id)}));
  add('mu:kpi','musik',2,'Zahlen',D.kpis.length+' Werte',H.musik,{zoom:1});
@@ -678,7 +678,6 @@ function heutePanel(){const st=shift(T0),S=SH[st]||SH.frei,P=PLAN[st]||PLAN.frei
  <div class="hgrid"><div><div class="sec" style="margin-top:0">Top 3 für heute</div>${f.map((t,i)=>`<div class="top3"><b>${i+1}</b><span>${esc(t.t)}</span><button class="ck" data-done="${t.id}"></button></div>`).join('')||'<div class="empty">Nichts Dringendes – Zeit fürs Studio 🎛</div>'}
  ${evs.length?`<div class="sec">Termine heute</div>${evs.map(e=>`<div class="top3"><b>●</b><span>${esc(e.t)}</span></div>`).join('')}`:''}</div>
  <div><div class="sec" style="margin-top:0">Dein Tag</div>${P.map(([a,b])=>`<div class="slot"><span>${a}</span><code>${b}</code></div>`).join('')}</div></div></div>`}
-function tracksPanel(){const L=[...(D.tracks||[])].sort((a,b)=>(a.prio||9)-(b.prio||9));return `<div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">♫</i>Tracks in Arbeit</span><button data-trk="0">+ Track</button></h2>${L.map(t=>{const dd=t.dl?days(t.dl):null;return `<div class="trk" data-trk="${t.id}"><div class="t"><b>${esc(t.t)}</b><small>${esc(t.with||'')}${t.stage?' · '+esc(t.stage):''}</small><small class="nx">→ ${esc(t.next||'')}</small></div>${t.dl?`<span class="chip" style="${dd<=7?'color:var(--p1);border-color:var(--p1)':''}">${dd<0?'überfällig':dd==0?'heute':dd+' T.'}</span>`:''}</div>`}).join('')||'<div class="empty">Keine Tracks eingetragen.</div>'}</div>`}
 function waitPanel(){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));return `<div class="card"><h2><span><i class="ico" style="--c:var(--h-warten)">⏳</i>Warte auf …</span><button data-wt="0">+ Neu</button></h2>${L.map(w=>{const s=since(w.since);return `<div class="trk" data-wt="${w.id}"><div class="t"><b>${esc(w.who)}</b><small>${esc(w.what)}</small>${w.next?`<small class="nx">→ ${esc(w.next)}</small>`:''}</div><span class="chip" style="${s>=10?'color:var(--p1);border-color:var(--p1)':''}">${s==null?'seit ?':s==0?'seit heute':'seit '+s+' T.'}</span></div>`}).join('')||'<div class="empty">Du wartest gerade auf niemanden.</div>'}</div>`}
 function logPanel(){const L=D.log||[];return `<div class="card mt"><h2><span><i class="ico" style="--c:var(--h-leben)">⌁</i>Check-in mit Claude</span><span class="r">${L[0]?'Zuletzt '+fdt(L[0].at):'noch keiner'}</span></h2>
  <div class="hgrid"><div><div class="sec" style="margin-top:0">Was sich geändert hat</div>${L.slice(0,3).map(c=>`<div class="logc"><code>${fdt(c.at)}</code>${c.items.map(i=>`<div class="li">${esc(i)}</div>`).join('')}</div>`).join('')||'<div class="empty">Schreib Claude kurz, was offen ist – das Update erscheint hier.</div>'}</div>
@@ -693,15 +692,107 @@ function bindMails(){document.querySelectorAll('[data-mck]').forEach(b=>b.onclic
  const el=b.closest('.mail');el.style.maxHeight=el.offsetHeight+'px';el.offsetHeight;el.classList.add('gone');m.done=true;m.at=T0;save();markRead(m);
  setTimeout(()=>{const box=$('mailbox');if(box){const keep=($('mailmsg')||{}).textContent||'';box.innerHTML=mailList();if(keep&&$('mailmsg'))$('mailmsg').textContent=keep;bindMails()}},700)})}
 const fdt=s=>{if(!s)return '';const[d,t]=s.split('T');return fd(d)+(t?' '+t.slice(0,5):'')};
-function bindExt(){bindMails();document.querySelectorAll('[data-trk]').forEach(b=>b.onclick=()=>trackSheet(+b.dataset.trk));document.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>waitSheet(+b.dataset.wt))}
-function trackSheet(id){D.tracks=D.tracks||[];const t=id?D.tracks.find(x=>x.id==id):{id:D.next,t:'',with:'',stage:'',next:'',dl:'',prio:2,_n:1};
- sheet(`<div class="row"><b style="font-size:18px">${id?'Track bearbeiten':'Neuer Track'}</b><button class="x" id="cl">✕</button></div>
- <label>Track</label><input id="k1" value="${esc(t.t)}"><label>Mit / Label</label><input id="k2" value="${esc(t.with)}">
- <div class="g2"><div><label>Stand</label><input id="k3" value="${esc(t.stage)}" placeholder="z. B. Arrangement"></div><div><label>Deadline</label><input type="date" id="k5" value="${t.dl}"></div></div>
- <label>Nächster Schritt</label><input id="k4" value="${esc(t.next)}"><label>Priorität</label><select id="k6">${[[1,'Hoch'],[2,'Mittel'],[3,'Niedrig']].map(([v,l])=>`<option value="${v}" ${t.prio==v?'selected':''}>${l}</option>`).join('')}</select>
- <div class="row" style="margin-top:16px">${id?'<button class="btn g" id="del" style="color:var(--p1)">Fertig / entfernen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=close;$('ok').onclick=()=>{t.t=$('k1').value.trim();if(!t.t)return;t.with=$('k2').value.trim();t.stage=$('k3').value.trim();t.next=$('k4').value.trim();t.dl=$('k5').value;t.prio=+$('k6').value;if(t._n){delete t._n;D.next++;D.tracks.push(t)}close();render();save()};
- if(id)$('del').onclick=()=>{D.tracks=D.tracks.filter(x=>x.id!=id);close();render();save()}}
+function bindExt(){bindMails();bindSongs();document.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>waitSheet(+b.dataset.wt))}
+/* ---------- 0.34 Songs: Song-Pipeline im Life OS (Kevin, 02.12.2026) ----------
+   D.songs: {id,t,st(0–7),prio,type,partners[],label,dl,released,wait,paused,fav,bpm,key,notes,ref,link,todos[{t,d}],checks{},log[{d,t}]}
+   D.songtpl: Checklisten pro Stage {0:[{id,t}],…}. Song-Aufgaben gehören hierher, nicht in die To-do-Liste. */
+const SST=[['Rework','#7d74a6'],['Idee','#8f6fe0'],['Draft','#a06cf0'],['Arrangement','#c08cff'],['Feinschliff','#e08cf0'],['Mixdown','#8fb4ff'],['Mastering','#6fe0e0'],['Released','#5ef2a9']];
+let sF={k:'fokus',st:null};try{const v=JSON.parse(localStorage.getItem('los-sflt')||'null');if(v)sF=v}catch(e){}
+const sFSave=()=>{try{localStorage.setItem('los-sflt',JSON.stringify(sF))}catch(e){}};
+const SG=()=>D.songs=D.songs||[],STP=()=>D.songtpl=D.songtpl||{0:[],1:[],2:[],3:[],4:[],5:[],6:[],7:[]};
+const sTpl=st=>STP()[st]||[];
+const sDone=(s,st)=>sTpl(st).filter(x=>(s.checks||{})[x.id]).length;
+const sPct=s=>{if(s.st==0)return 5;if(s.st>=7)return 100;const n=sTpl(s.st).length;return Math.round(((s.st-1)+(n?sDone(s,s.st)/n:0))/6*100)};
+const sAct=s=>s.st>0&&s.st<7&&!s.paused&&!s.wait;
+/* Fokus = woran Kevin gerade wirklich sitzt: Prio 1 oder offene Song-To-dos */
+const sFoc=s=>s.st<7&&!s.paused&&(s.prio==1||(s.todos||[]).some(x=>!x.d));
+const sWith=s=>(s.partners||[]).length?'mit '+s.partners.join(' & '):'Solo';
+/* nächster Schritt: erst eigene Song-To-dos, dann der erste offene Punkt der Checkliste */
+function sNext(s){const t=(s.todos||[]).find(x=>!x.d);if(t)return t.t;if(s.st>=7)return '';const c=sTpl(s.st).find(x=>!(s.checks||{})[x.id]);return c?c.t:(s.st<7?'Checkliste fertig → weiter zu '+SST[s.st+1][0]:'')}
+const sOpen=s=>(s.todos||[]).filter(x=>!x.d).length;
+const sRing=(s,sz=38)=>{const c=SST[s.st][1],p=sPct(s);return `<div class="sring" style="width:${sz}px;height:${sz}px;background:conic-gradient(${c} ${p}%,rgba(255,255,255,.08) 0)"><i>${s.paused?'⏸':s.wait?'⏳':p+'%'}</i></div>`};
+const sSort=(a,b)=>(a.paused-b.paused)||((a.prio??99)-(b.prio??99))||(a.dl||'9').localeCompare(b.dl||'9')||b.st-a.st;
+function sFilter(){return SG().filter(s=>{if(sF.st!==null&&s.st!==sF.st)return false;const k=sF.k;
+ if(k=='fokus')return sFoc(s)&&!s.wait;if(k=='aktiv')return sAct(s);if(k=='wait')return !!s.wait&&s.st<7;if(k=='pause')return !!s.paused;if(k=='ideen')return s.st==0||(s.st==1&&!s.prio);if(k=='rel')return s.st==7;if(k=='fav')return !!s.fav;return true})}
+function songRow(s,mini){const dd=s.dl?days(s.dl):null,n=sTpl(s.st).length,nx=sNext(s),o=sOpen(s);
+ return `<div class="srow ${s.paused?'paused':''}" data-song="${s.id}">${sRing(s,mini?34:40)}<div class="t"><b>${esc(s.t)}${s.fav?' <span class="sfav">♥</span>':''}</b>
+ <small><span style="color:${SST[s.st][1]}">${SST[s.st][0]}${n&&s.st<7&&s.st>0?` ✓${sDone(s,s.st)}/${n}`:''}</span> · ${esc(sWith(s))}${s.label?' · '+esc(s.label):''}${s.st==7&&s.released?' · '+fd(s.released):''}</small>
+ ${nx&&s.st<7?`<small class="nx">→ ${esc(nx)}${o>1?` <span class="sub">(+${o-1})</span>`:''}</small>`:''}${s.wait&&s.st<7?`<small class="sw">⏳ wartet auf ${esc(s.wait=='label'?(s.label||'Label').replace(/\s*\(.*\)$/,''):((s.partners||[]).join(' & ')||'Partner'))}</small>`:''}</div>
+ ${s.dl?`<span class="chip" style="${dd<=14?'color:var(--p1);border-color:var(--p1)':''}">${dd<0?'überfällig':dd==0?'heute':'bis '+fd(s.dl)}</span>`:''}</div>`}
+/* Startseite + Musik oben: Songs in Arbeit */
+function tracksPanel(){const A=SG().filter(s=>sFoc(s)&&!s.wait).sort(sSort),W=SG().filter(s=>s.wait&&s.st<7&&!s.paused);
+ return `<div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">♫</i>Songs im Fokus</span><span><a href="#musik" style="margin-right:10px">Alle Songs →</a><button data-song="0">+ Song</button></span></h2>
+ ${A.slice(0,6).map(s=>songRow(s,1)).join('')||'<div class="empty">Gerade kein Song in Arbeit.</div>'}
+ ${W.length?`<div class="swait">⏳ Wartet auf andere: ${W.map(s=>`<a data-song="${s.id}">${esc(s.t)}</a>`).join(' · ')}</div>`:''}</div>`}
+/* Musik-Seite: komplette Pipeline */
+function songsPanel(){const S=SG(),act=S.filter(sAct),L=sFilter().sort(sSort);
+ const tabs=[['fokus','🎯 Fokus',S.filter(s=>sFoc(s)&&!s.wait).length],['aktiv','In Arbeit',act.length],['wait','Wartet',S.filter(s=>s.wait&&s.st<7).length],['pause','Pause',S.filter(s=>s.paused).length],['ideen','Ideen',S.filter(s=>s.st==0||(s.st==1&&!s.prio)).length],['rel','Released',S.filter(s=>s.st==7).length],['fav','♥',S.filter(s=>s.fav).length],['alle','Alle',S.length]];
+ return `<div class="card songs"><h2><span><i class="ico" style="--c:var(--h-musik)">♫</i>Song-Pipeline</span><span><button id="stpl">Checklisten ✎</button><button data-song="0">+ Song</button></span></h2>
+ <div class="shero"><div><small>In Arbeit</small><b>${act.length}</b></div><div class="sbar">${SST.map((x,i)=>{const c=act.filter(s=>s.st==i).length;return c?`<span style="flex:${c};background:${x[1]}" title="${x[0]}: ${c}"></span>`:''}).join('')}</div><div><small>Released</small><b>${S.filter(s=>s.st==7).length}</b></div></div>
+ <div class="spipe">${SST.map((x,i)=>`<button data-sst="${i}" class="${sF.st===i?'on':''}"><i style="background:${x[1]}"></i>${x[0]} <b>${S.filter(s=>s.st==i).length}</b></button>`).join('')}</div>
+ <div class="stabs">${tabs.map(([k,l,c])=>`<button data-sk="${k}" class="${sF.k==k&&sF.st===null?'on':''}">${l} <span>${c}</span></button>`).join('')}</div>
+ ${L.map(s=>songRow(s)).join('')||'<div class="empty">Keine Songs in diesem Filter.</div>'}</div>`}
+function bindSongs(root=document){root.querySelectorAll('[data-song]').forEach(b=>b.onclick=e=>{e.preventDefault();songSheet(+b.dataset.song)});
+ root.querySelectorAll('[data-sst]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sst;sF.st=sF.st===i?null:i;if(sF.st!==null)sF.k='alle';sFSave();render()});
+ root.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{sF.k=b.dataset.sk;sF.st=null;sFSave();render()});
+ const tp=root.querySelector('#stpl');if(tp)tp.onclick=songTplSheet}
+function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
+ const d=orig?JSON.parse(JSON.stringify(orig)):{id:D.next,t:'',st:1,prio:null,type:'Original',partners:[],label:'',dl:'',released:'',wait:'',paused:false,fav:false,bpm:'',key:'',notes:'',ref:'',link:'',todos:[],checks:{},log:[]};
+ ['todos','log','partners'].forEach(k=>d[k]=d[k]||[]);d.checks=d.checks||{};
+ const ck=(x)=>`<label class="sck ${d.checks[x.id]?'done':''}"><input type="checkbox" data-c="${x.id}" ${d.checks[x.id]?'checked':''}><span>${esc(x.t)}</span></label>`;
+ const draw=()=>{const n=sTpl(d.st).length,dn=sDone(d,d.st);sheet(`<div class="row"><b style="font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mu2)">${orig?'♫ Song':'♫ Neuer Song'}</b><button class="x" id="cl">✕</button></div>
+ <div class="shead">${sRing(d,54)}<div style="flex:1;min-width:0"><input id="s_t" value="${esc(d.t)}" placeholder="Songname"><small class="sub">${esc(sWith(d))}${d.label?' · '+esc(d.label):''}</small></div></div>
+ <label>Stage</label><div class="sstg">${SST.map((x,i)=>`<button data-i="${i}" class="${d.st==i?'on':''}" style="${d.st==i?'background:'+x[1]+';color:#0b0b10':''}">${x[0]}</button>`).join('')}</div>
+ <div class="ssec">✅ Checkliste ${SST[d.st][0]} <span>${dn}/${n}</span></div>${sTpl(d.st).map(ck).join('')||'<div class="sub" style="font-size:12.5px">Keine Punkte für diese Stage (über „Checklisten ✎“ anlegen).</div>'}
+ ${n&&dn==n&&d.st>0&&d.st<7?`<button class="btn" id="snext" style="width:100%;margin-top:8px">✓ Alles erledigt → weiter zu ${SST[d.st+1][0]}</button>`:''}
+ <div class="ssec">🎯 Song-To-dos <span>${d.todos.filter(x=>!x.d).length} offen</span></div>
+ ${d.todos.map((t,i)=>`<div class="std ${t.d?'done':''}"><input type="checkbox" data-ti="${i}" ${t.d?'checked':''}><input type="text" data-tt="${i}" value="${esc(t.t)}"><button class="x" data-tx="${i}">✕</button></div>`).join('')}
+ <div class="std"><span style="width:18px"></span><input type="text" id="s_nt" placeholder="Neuer Punkt, z. B. Kick tauschen …"><button class="btn g s" id="s_add">+</button></div>
+ <div class="ssec">📓 Song-Tagebuch <span>${d.log.length} Einträge</span></div>
+ <div class="std"><span style="width:18px"></span><input type="text" id="s_nl" placeholder="Was ist passiert? z. B. Break neu gebaut"><button class="btn g s" id="s_addl">+</button></div>
+ <div class="slog">${[...d.log].map((x,i)=>({...x,i})).reverse().map(x=>`<div><time>${fd(x.d)}</time><span>${esc(x.t)}</span><button class="x" data-lx="${x.i}">✕</button></div>`).join('')||'<div class="sub" style="font-size:12.5px">Noch nichts eingetragen. Erzähl Claude einfach, was im Song passiert ist.</div>'}</div>
+ <div class="stog"><button class="btn g s" id="s_w" style="flex:1">${d.wait?'▶ Wieder bei mir':'⏳ Wartet auf andere'}</button><button class="btn g s" id="s_p" style="flex:1">${d.paused?'▶ Fortsetzen':'⏸ Pausieren'}</button><button class="btn g s" id="s_f" style="flex:1">${d.fav?'♥ Favorit':'♡ Favorit'}</button></div>
+ <details class="sdet"><summary>Details (Collab, Label, Deadline, BPM …)</summary>
+ <label>Collab mit (leer = Solo, mehrere mit Komma)</label><input id="s_partners" value="${esc(d.partners.join(', '))}">
+ <div class="g2"><div><label>Art</label><select id="s_type">${['Original','Remix','Remake'].map(x=>`<option ${d.type==x?'selected':''}>${x}</option>`).join('')}</select></div><div><label>Prio (1 = wichtigste)</label><input id="s_prio" type="number" min="1" value="${d.prio??''}"></div></div>
+ <div class="g2"><div><label>Label</label><input id="s_label" value="${esc(d.label)}"></div><div><label>Deadline</label><input id="s_dl" type="date" value="${d.dl||''}"></div></div>
+ <div class="g2"><div><label>BPM</label><input id="s_bpm" value="${esc(d.bpm)}"></div><div><label>Key</label><input id="s_key" value="${esc(d.key)}"></div></div>
+ <div class="g2"><div><label>Release-Datum</label><input id="s_released" type="date" value="${d.released||''}"></div><div><label>Link</label><input id="s_link" value="${esc(d.link)}"></div></div>
+ <label>Referenz / Inspiration</label><input id="s_ref" value="${esc(d.ref)}">
+ <label>Bemerkungen</label><textarea id="s_notes" rows="3">${esc(d.notes)}</textarea>
+ <div class="ssec">Andere Stages</div>${SST.map((x,i)=>i==d.st||!sTpl(i).length?'':`<div style="margin-top:8px;color:${x[1]};font-size:12.5px;font-weight:600">${x[0]} (${sDone(d,i)}/${sTpl(i).length})</div>`+sTpl(i).map(ck).join('')).join('')}
+ </details>
+ <div class="row" style="margin-top:16px">${orig?'<button class="btn g" id="s_del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="s_ok">Speichern</button></div>`);
+ const sh=$('sh');
+ const grab=()=>{d.t=$('s_t').value.trim();['type','label','dl','released','notes','ref','link','bpm','key'].forEach(k=>d[k]=$('s_'+k).value.trim());d.prio=$('s_prio').value?+$('s_prio').value:null;d.partners=$('s_partners').value.split(',').map(x=>x.trim()).filter(Boolean);sh.querySelectorAll('[data-tt]').forEach(e=>d.todos[+e.dataset.tt].t=e.value)};
+ sh.querySelectorAll('.sstg button').forEach(b=>b.onclick=()=>{grab();d.st=+b.dataset.i;if(d.st==7&&!d.released)d.released=T0;draw()});
+ sh.querySelectorAll('[data-c]').forEach(b=>b.onchange=()=>{grab();if(b.checked)d.checks[b.dataset.c]=1;else delete d.checks[b.dataset.c];draw()});
+ sh.querySelectorAll('[data-ti]').forEach(b=>b.onchange=()=>{grab();d.todos[+b.dataset.ti].d=b.checked;if(b.checked)d.log.push({d:T0,t:'✓ '+d.todos[+b.dataset.ti].t});draw()});
+ sh.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{grab();d.todos.splice(+b.dataset.tx,1);draw()});
+ sh.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{grab();d.log.splice(+b.dataset.lx,1);draw()});
+ const addT=()=>{grab();const v=$('s_nt').value.trim();if(v){d.todos.push({t:v,d:false});draw();$('s_nt').focus()}};
+ const addL=()=>{grab();const v=$('s_nl').value.trim();if(v){d.log.push({d:T0,t:v});draw();$('s_nl').focus()}};
+ $('s_add').onclick=addT;$('s_nt').onkeydown=e=>{if(e.key=='Enter')addT()};$('s_addl').onclick=addL;$('s_nl').onkeydown=e=>{if(e.key=='Enter')addL()};
+ if($('snext'))$('snext').onclick=()=>{grab();d.st++;d.log.push({d:T0,t:'→ '+SST[d.st][0]});if(d.st==7&&!d.released)d.released=T0;draw()};
+ $('s_w').onclick=()=>{grab();d.wait=d.wait?'':'partner';draw()};$('s_p').onclick=()=>{grab();d.paused=!d.paused;draw()};$('s_f').onclick=()=>{grab();d.fav=!d.fav;draw()};
+ $('cl').onclick=close;
+ $('s_ok').onclick=()=>{grab();if(!d.t){$('s_t').focus();return}if(orig)Object.assign(orig,d);else{D.next++;S.push(d)}close();render();save()};
+ if(orig)$('s_del').onclick=()=>{if($('s_del').dataset.c){D.songs=S.filter(x=>x.id!=id);close();render();save()}else{$('s_del').dataset.c=1;$('s_del').textContent='Wirklich löschen?'}};
+ };draw()}
+function songTplSheet(){const T=STP();const draw=()=>{sheet(`<div class="row"><b style="font-size:18px">Checklisten pro Stage</b><button class="x" id="cl">✕</button></div><p class="sub" style="font-size:12.5px">Gilt für alle Songs. Punkte ändern, löschen oder neue hinzufügen.</p>`+SST.map((x,i)=>`<div class="ssec" style="color:${x[1]}">${x[0]}</div>`+(T[i]||[]).map((c,j)=>`<div class="std"><input type="text" data-s="${i}" data-j="${j}" value="${esc(c.t)}"><button class="x" data-rm="${i}-${j}">✕</button></div>`).join('')+`<div class="std"><input type="text" id="nt${i}" placeholder="Neuer Punkt …"><button class="btn g s" data-ad="${i}">+</button></div>`).join('')+`<button class="btn" id="ok" style="width:100%;margin-top:14px">Fertig</button>`);
+ const g=()=>$('sh').querySelectorAll('[data-s]').forEach(e=>T[e.dataset.s][e.dataset.j].t=e.value);
+ $('sh').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{g();const[i,j]=b.dataset.rm.split('-');T[i].splice(+j,1);draw()});
+ $('sh').querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{g();const i=b.dataset.ad,v=$('nt'+i).value.trim();if(v){(T[i]=T[i]||[]).push({id:i+'-n'+(D.next++),t:v});draw()}});
+ $('cl').onclick=$('ok').onclick=()=>{g();close();render();save()}};draw()}
+/* Markdown für den Vault: Songs.md */
+function songsMd(head,dd){let m=head('Songs','♫');const S=SG();
+ const sec=(ti,L)=>L.length?`## ${ti} (${L.length})\n`+L.map(s=>{const nx=(s.todos||[]).filter(x=>!x.d).map(x=>x.t);const cl=s.st>0&&s.st<7?sTpl(s.st).filter(x=>!(s.checks||{})[x.id]).map(x=>x.t):[];
+  return `### ${s.t} – ${SST[s.st][0]} (${sPct(s)} %)\n- ${sWith(s)}${s.label?' · '+s.label:''}${s.dl?' · Deadline '+dd(s.dl):''}${s.wait?' · ⏳ wartet auf '+(s.wait=='label'?(s.label||'Label'):'Partner'):''}${s.paused?' · ⏸ pausiert':''}\n`+(nx.length?nx.map(x=>`- [ ] ${x}`).join('\n')+'\n':'')+(cl.length?`- Checkliste offen: ${cl.join(' · ')}\n`:'')+((s.log||[]).length?`- Zuletzt: ${dd(s.log[s.log.length-1].d)} – ${s.log[s.log.length-1].t}\n`:'')}).join('\n')+'\n':'';
+ m+=sec('🎯 Fokus',S.filter(s=>sFoc(s)&&!s.wait).sort(sSort))+sec('Wartet auf andere',S.filter(s=>s.wait&&s.st<7))+sec('Weitere in Arbeit',S.filter(s=>sAct(s)&&!sFoc(s)).sort(sSort))+sec('Pausiert',S.filter(s=>s.paused&&s.st<7));
+ m+=`## Ideen & Rework\n`+(S.filter(s=>s.st==0||(s.st==1&&!s.prio&&!s.wait&&!s.paused&&false)).map(s=>`- ${s.t}${(s.partners||[]).length?' ('+sWith(s)+')':''}`).join('\n')||'_keine_')+'\n\n';
+ m+=`## Released\n`+(S.filter(s=>s.st==7).sort((a,b)=>(b.released||'').localeCompare(a.released||'')).map(s=>`- ${s.t}${s.label?' · '+s.label:''}${s.released?' · '+dd(s.released):''}`).join('\n')||'_noch keine_')+'\n';
+ return m}
+
 function waitSheet(id,pre){D.waits=D.waits||[];const w=id?D.waits.find(x=>x.id==id):Object.assign({id:D.next,who:'',what:'',since:T0,next:'',a:'musik',_n:1},pre||{});
  sheet(`<div class="row"><b style="font-size:18px">${id?'Warte auf …':'Neu: Warte auf …'}</b><button class="x" id="cl">✕</button></div>
  <label>Auf wen?</label><input id="w1" value="${esc(w.who)}"><label>Worauf?</label><input id="w2" value="${esc(w.what)}">
@@ -881,7 +972,7 @@ function finSheet(id,tab=ftab,pre){const x=id?D.fin[tab].find(i=>i.id==id):null,
 function vMusik(){
  const gigs=D.events.filter(e=>e.gig).sort((a,b)=>a.d.localeCompare(b.d)),dl=D.events.filter(e=>e.dl&&days(e.d)>=0);
  const cols=[['sp','Spotify'],['bp','Beatport'],['sc','SoundCloud'],['yt','YouTube'],['am','Apple']];
- $('v').innerHTML=`<div class="grid" style="margin-bottom:12px">${tracksPanel()}${waitPanel()}</div><div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">#</i>Zahlen</span> <span class="sub" style="margin:0;text-transform:none;letter-spacing:0">Tippen zum Ändern</span></h2><div class="kpis">${D.kpis.map(k=>`<div class="kpi ed" data-k="${k.id}"><small>${esc(k.l)}</small><b>${esc(k.v)}</b><i>${esc(k.s)}</i></div>`).join('')}</div></div>
+ $('v').innerHTML=`${songsPanel()}<div style="margin:12px 0">${waitPanel()}</div><div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">#</i>Zahlen</span> <span class="sub" style="margin:0;text-transform:none;letter-spacing:0">Tippen zum Ändern</span></h2><div class="kpis">${D.kpis.map(k=>`<div class="kpi ed" data-k="${k.id}"><small>${esc(k.l)}</small><b>${esc(k.v)}</b><i>${esc(k.s)}</i></div>`).join('')}</div></div>
  <div class="grid" style="margin-top:12px"><div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">🎤</i>Gigs</span></h2>${gigs.map(evRow).join('')}</div><div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">⏰</i>Deadlines</span></h2>${dl.map(evRow).join('')||'<div class="empty">Keine Deadlines.</div>'}</div></div>
  <div class="card" style="margin-top:16px;overflow-x:auto"><h2><span><i class="ico" style="--c:var(--h-musik)">♫</i>Song-Tracker (releaste Songs)</span> <button id="addrel">+ Song</button></h2>
  <p class="sub" style="margin:0 0 8px">Streams/Plays pro Plattform – erstmal von Hand oder von Claude im Morgen-Briefing, später automatisch.</p>
@@ -1018,7 +1109,7 @@ function lifeMarkdown(){
  u+=`**Heute:** ${WDL[TODAY.getDay()]}, ${pad(TODAY.getDate())}.${pad(TODAY.getMonth()+1)}. · ${S[0]} (${S[2]}) · Life Score **${score()}**\n\n`;
  u+=`## Fokus (hohe Priorität)\n`+(o.filter(t=>t.p==1).map(tdLine).join('\n')||'_nichts Dringendes_')+'\n\n';
  u+=`## Als Nächstes im Kalender\n`+(upcoming(6).map(e=>`- ${dd(e.d)}${e.e?' – '+dd(e.e):''}: ${e.t}${e.gig?' 🎧':''}`).join('\n')||'_keine Termine_')+'\n\n';
- u+=`## Tracks in Arbeit\n`+((D.tracks||[]).map(t=>`- **${t.t}**${t.with?' ('+t.with+')':''} – ${t.stage||''}${t.next?' → '+t.next:''}${t.dl?' · bis '+dd(t.dl):''}`).join('\n')||'_keine_')+'\n\n';
+ u+=`## Songs im Fokus\n`+(SG().filter(sFoc).sort(sSort).map(t=>`- **${t.t}** (${sWith(t)}) – ${SST[t.st][0]} ${sPct(t)} %${sNext(t)?' → '+sNext(t):''}${t.dl?' · bis '+dd(t.dl):''}`).join('\n')||'_keine_')+'\n→ alles pro Song: [[Songs]]\n\n';
  u+=`## Warte auf …\n`+((D.waits||[]).map(w=>`- **${w.who}**: ${w.what}${w.since?' (seit '+dd(w.since)+')':''}${w.next?' → '+w.next:''}`).join('\n')||'_nichts_')+'\n\n';
  u+=`## Projekte, die laufen\n`+PJ('läuft').map(p=>`- **${p.t}**${p.next?' → '+p.next:''}`).join('\n')+'\n\n';
  u+=`## Lebensbereiche\n`+D.areas.map(a=>`- ${a.i} ${a.n}: **${a.s}/10**`).join('\n')+'\n\n';
@@ -1052,7 +1143,7 @@ function lifeMarkdown(){
  // Protokoll
  let l=head('Check-in-Protokoll','🗒');
  l+=(D.log||[]).map(x=>`## ${x.at.replace('T',' · ')}\n`+(x.items||[]).map(i=>'- '+i).join('\n')).join('\n\n')+'\n';
- return {'Life OS – Übersicht.md':u,'To-dos.md':t,'Projekte.md':p,'Kalender.md':k,'Check-in-Protokoll.md':l};
+ return {'Life OS – Übersicht.md':u,'Songs.md':songsMd(head,dd),'To-dos.md':t,'Projekte.md':p,'Kalender.md':k,'Check-in-Protokoll.md':l};
 }
 /* ---------- Anbindung an Sync-Modul ---------- */
 LOS.hooks={render:()=>{if(view=='mails'&&document.activeElement&&document.activeElement.id=='mq'){mRedraw=true;return}if(G.ptr.size||G.drag||G.pinch){G.pendR=true;return}applyTheme();render()},sheet,close,capture:(t)=>capture(t),busy:()=>$('ov').classList.contains('on'),markdown:()=>lifeMarkdown(),mcAdd:L=>mcAdd(L),mcAuto:()=>mcAuto(true)};

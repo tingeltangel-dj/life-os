@@ -68,6 +68,28 @@ input:focus,textarea:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 
 .col h3{font-family:var(--mono);font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:400;color:var(--mu2);margin-bottom:8px;display:flex;align-items:center;gap:7px}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 8px currentColor}
 .tc{border:1px solid var(--line);background:var(--item);border-radius:8px;padding:10px 12px;margin-bottom:7px;display:flex;align-items:center;gap:10px}
+/* 0.34 Song-Pipeline */
+.srow{display:flex;align-items:center;gap:11px;padding:10px 8px;margin:0 -8px;border-radius:10px;cursor:pointer;position:relative}.srow+.srow:before{content:"";position:absolute;left:8px;right:8px;top:0;height:1px;background:var(--line)}
+.srow:hover{background:rgba(255,255,255,.03)}.srow:hover b{color:var(--cy)}.srow.paused{opacity:.45}
+.srow .t{flex:1;min-width:0}.srow b{font-weight:600;font-size:14px;display:block}.srow small{display:block;color:var(--mu2);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.srow small.nx{color:var(--cy)}.srow small.sw{color:var(--amb)}
+.sfav{color:#ff7aa8;font-size:12px}
+.sring{flex:none;border-radius:50%;display:grid;place-items:center}.sring i{width:76%;height:76%;border-radius:50%;background:var(--card,#141418);display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700;color:var(--tx)}
+.swait{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mu2)}.swait a{color:var(--amb);cursor:pointer;text-decoration:none}.swait a:hover{text-decoration:underline}
+.shero{display:flex;align-items:center;gap:16px;margin:2px 0 12px}.shero small{display:block;font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:var(--mu)}.shero b{font-size:26px;font-weight:600}
+.sbar{flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden;display:flex;gap:2px}.sbar span{display:block;height:100%}
+.spipe{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.spipe button,.stabs button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--item);color:var(--mu2);border-radius:20px;padding:6px 11px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.spipe i{width:8px;height:8px;border-radius:50%}.spipe b{color:var(--tx);font-weight:600}.spipe button.on,.stabs button.on{color:var(--tx);border-color:var(--cy);background:rgba(var(--cyRGB),.08)}
+.stabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}.stabs span{opacity:.6;font-size:11px}
+.shead{display:flex;gap:12px;align-items:center;margin:10px 0 4px}.shead input{font-size:17px;font-weight:600}
+.sstg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.sstg button{border:1px solid var(--line);background:var(--item);color:var(--mu2);border-radius:9px;padding:8px 2px;font:inherit;font-size:11.5px;cursor:pointer}.sstg button.on{font-weight:700;border-color:transparent}
+.ssec{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mu2);font-weight:700}.ssec span{font-weight:400;color:var(--mu)}
+.sck{display:flex!important;gap:10px;align-items:flex-start;padding:7px 0!important;margin:0!important;border-bottom:1px solid var(--line);font-size:13.5px!important;color:var(--tx)!important;cursor:pointer;text-transform:none!important;letter-spacing:0!important;font-weight:400!important}
+.sck input{width:17px;height:17px;margin-top:1px;flex:none;accent-color:var(--cy)}.sck.done span{color:var(--mu);text-decoration:line-through}
+.std{display:flex;gap:8px;align-items:center;margin:5px 0}.std input[type=text]{flex:1}.std input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--cy)}.std.done input[type=text]{text-decoration:line-through;color:var(--mu)}
+.slog{max-height:220px;overflow:auto;border-left:2px solid var(--line);margin:6px 0 0 8px;padding-left:12px}.slog div{display:flex;gap:10px;align-items:baseline;padding:5px 0;font-size:13px}.slog time{flex:none;font-size:11px;color:var(--mu);font-family:var(--mono)}.slog span{flex:1}.slog .x{font-size:13px;opacity:.4}
+.stog{display:flex;gap:6px;margin-top:14px}.stog .btn{flex:1}
+.card h2>span+span{display:flex;gap:12px;align-items:center}
+.sdet{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.sdet summary{cursor:pointer;font-size:13px;color:var(--mu2)}
 /* 0.33 To-do-Gruppen */
 .tdg{border:1px solid var(--line);background:var(--item);border-radius:11px;margin-bottom:7px;overflow:hidden}
 .tdg.on{border-color:var(--br)}
@@ -381,12 +403,12 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 <p>Melde dich mit deinem Google-Konto an. Danach holt die App alles aus deinem Kevin-Vault und hält es dort aktuell.</p>
 <button id="gbtn">Mit Google verbinden</button><small id="gmsg"></small></div></div>
 <script src="config.js?v=32"></script>
-<script src="sync.js?v=33"></script>
+<script src="sync.js?v=34"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=33";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=34";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';
