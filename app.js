@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.35 (02.12. Neue Startseite: Heute wichtig, Tagesleiste, Kacheln, 7 Tage – ohne Nexus)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.36 (02.12. Neuer animierter Nexus ohne Zoom, Kacheln & Lebensbereiche raus)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -913,13 +913,6 @@ function heuteCard(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const S
  ${L.slice(0,N).map(h5Todo).join('')}
  ${!evs.length&&!L.length&&!sd.length?'<div class="empty">Heute nichts Dringendes – Zeit fürs Studio 🎛</div>':''}
  ${L.length>N?`<a class="more" href="#todos">+ ${L.length-N} weitere wichtige →</a>`:''}</div>`}
-function tilesCard(){const o=open(),t=ftot(),od=o.filter(x=>x.d&&days(x.d)<0).length,hi=o.filter(x=>x.p==1).length;
- const ne=D.events.filter(e=>days(e.d)>=1).sort((a,b)=>a.d.localeCompare(b.d))[0],mc=mcOpen().length,mu=mailUnread(),ig=(D.kpis||[]).find(k=>k.id=='ig');
- const T=[['#todos','var(--h-todos)','To-dos',o.length+' offen',`${hi} hoch${od?` · <span style="color:var(--red)">${od} überfällig</span>`:''}`],
-  ig?['#musik','var(--h-musik)',esc(ig.l),esc(ig.v),esc(ig.s)]:['#kalender','var(--h-kalender)','Nächster Termin',ne?(days(ne.d)==1?'morgen':fd(ne.d)):'–',ne?esc(ne.t):'nichts geplant'],
-  ['#mails','var(--cy)','Mails',mc?mc+' offen':mu?mu+' neu':'alles durch',mc?'im Mail-Check zu entscheiden':mu?'neue Mails':'nichts zu entscheiden'],
-  ['#finanzen','var(--h-finanzen)','Bleibt im Monat',eur(t.r).replace(',00',''),'nach Fixkosten & Abos',t.r<0]];
- return `<div class="h5tiles" style="order:2">${T.map(([h,c,l,v,s,neg])=>`<a class="h5tile" href="${h}" style="--c:${c}"><small>${l}</small><b${neg?' style="color:var(--red)"':''}>${v}</b><span>${s}</span></a>`).join('')}</div>`}
 function weekCard(){const out=[];
  for(let i=1;i<=7;i++){const d=new Date(TODAY);d.setDate(d.getDate()+i);const ds=iso(d);
   const ev=D.events.filter(e=>e.d==ds&&!/urlaub/i.test(e.t)),td=D.todos.filter(t=>!t.done&&t.d==ds&&t.p!=1),sd=SG().filter(s=>s.dl==ds&&s.st<7);
@@ -940,18 +933,74 @@ function songsCard(){const A=SG().filter(s=>sFoc(s)&&!s.wait).sort(sSort),W=SG()
 function waitCard(){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));
  return `<div class="card h5c" style="order:5"><h2><span><i class="ico" style="--c:var(--h-warten)">⏳</i>Warte auf …</span><span><a href="#musik" style="margin-right:10px">Alle ${L.length} →</a><button data-wt="0">+ Neu</button></span></h2>
  ${L.slice(0,3).map(w=>{const s=since(w.since);return `<div class="h5row ev5" data-wt="${w.id}"><div class="t"><b>${esc(w.who)}</b>${w.next?`<small>→ ${esc(w.next)}</small>`:`<small>${esc(w.what)}</small>`}</div><span class="chip" style="${s>=10?'color:var(--p1);border-color:var(--p1)':''}">${s==null?'seit ?':s==0?'seit heute':'seit '+s+' T.'}</span></div>`}).join('')||'<div class="empty">Du wartest gerade auf niemanden.</div>'}</div>`}
-function areasCard(){return `<div class="card h5c" style="order:6"><h2><span><i class="ico" style="--c:var(--h-leben)">◈</i>Lebensbereiche</span><span class="r">Life Score <b style="color:var(--amb)">${score()}</b></span></h2>
- <div class="h5areas">${D.areas.map(a=>`<button class="h5ar" data-ar="${a.id}" title="${esc(a.note||'')}"><span>${a.i} ${esc(a.n)}</span><i><u style="width:${a.s*10}%;background:${a.c}"></u></i><em>${a.s}</em></button>`).join('')}</div></div>`}
 function checkinLine(){const L=D.log||[];return `<button class="h5ci" id="h5ci"><i>⌁</i><span>Check-in mit Claude · ${L[0]?'zuletzt '+fdt(L[0].at):'noch keiner'}</span><em>Ansehen ›</em></button>`}
 function checkinSheet(){const L=D.log||[];sheet(`<div class="row"><b style="font-size:17px">⌁ Check-ins mit Claude</b><button class="x" id="cl">✕</button></div>
  <div style="margin-top:10px">${L.slice(0,6).map(c=>`<div class="logc"><code>${fdt(c.at)}</code>${c.items.map(i=>`<div class="li">${esc(i)}</div>`).join('')}</div>`).join('')||'<div class="empty">Noch keine Check-ins.</div>'}</div>
  <button class="btn w" id="h5rev" style="margin-top:12px;width:100%">Wochen-Check-in starten</button>`);
  $('cl').onclick=close;$('h5rev').onclick=reviewSheet}
+/* ---------- 0.36 Nexus neu (Kevin, 02.12.2026 abends): animiert, ohne Zoom, ohne Scroll-Falle ----------
+   Mitte = Life Score, 7 Punkte im Kreis mit je einer kleinen Live-Info. Antippen → darunter die wichtigen Einzelpunkte.
+   Darunter ein Ticker, der alle paar Sekunden eine kleine wichtige Sache zeigt. */
+let N5sel=(()=>{try{return localStorage.getItem('los-n5')||'todos'}catch(e){return 'todos'}})(),N5tick=0;
+function n5Nodes(){const o=open(),t=ftot(),od=o.filter(x=>x.d&&days(x.d)<0).length,hi=o.filter(x=>x.p==1).length;
+ const ev7=D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7&&!/urlaub/i.test(e.t)),foc=SG().filter(s=>sFoc(s)&&!s.wait),run=(D.projects||[]).filter(p=>p.st=='läuft'),mc=mcOpen(),W=D.waits||[];
+ const oldW=[...W].filter(w=>w.since&&w.since<=T0).sort((a,b)=>a.since.localeCompare(b.since))[0];
+ return[
+  {k:'todos',n:'To-dos',c:'var(--h-todos)',f:od?od+' überfällig':o.length+' offen',hot:od>0||hi>0,sub:hi?hi+' hoch':''},
+  {k:'kalender',n:'Kalender',c:'var(--h-kalender)',f:ev7.length?ev7.length+' in 7 Tagen':'frei',hot:D.events.some(e=>days(e.d)==0)},
+  {k:'musik',n:'Songs',c:'var(--h-musik)',f:foc.length+' im Fokus',hot:SG().some(s=>s.dl&&s.st<7&&days(s.dl)<=14)},
+  {k:'projekte',n:'Projekte',c:'var(--h-projekte)',f:run.length+' laufen'},
+  {k:'mails',n:'Mails',c:'var(--cy)',f:mc.length?mc.length+' offen':'alles durch',hot:mc.length>0},
+  {k:'finanzen',n:'Geld',c:'var(--h-finanzen)',f:eur(t.r).replace(',00','').replace(/,\d\d €/,' €')+' frei',hot:t.r<0},
+  {k:'warten',n:'Warte auf',c:'var(--h-warten)',f:W.length+' offen',hot:oldW&&since(oldW.since)>=10,sub:oldW?'längste '+since(oldW.since)+' T.':''}]}
+function n5List(k){const li=(attr,ic,t,s,c)=>`<div class="n5li" ${attr}><i style="${c?'color:'+c:''}">${ic}</i><div><b>${t}</b>${s?`<small>${s}</small>`:''}</div></div>`;
+ const more=(h,txt)=>`<a class="n5more" href="${h}">${txt} →</a>`;
+ if(k=='todos'){const L=open().sort((a,b)=>a.p-b.p||(a.d||'9').localeCompare(b.d||'9'));return L.slice(0,5).map(t=>{const dd=t.d?days(t.d):null;
+  return li(`data-ed="${t.id}"`,'●',esc(t.t),[t.g,dd==null?'':dd<0?'überfällig · '+fd(t.d):dd==0?'heute':dd==1?'morgen':fd(t.d)].filter(Boolean).map(esc).join(' · '),PC(t.p))}).join('')+more('#todos','Alle '+L.length+' To-dos')}
+ if(k=='kalender'){const L=D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));return L.slice(0,5).map(e=>li(`data-eve="${e.id}"`,e.gig?'🎤':e.dl?'⏰':'📅',esc(e.t),fd(e.d)+' · '+(days(e.d)<=0?'heute':days(e.d)==1?'morgen':'in '+days(e.d)+' T.'))).join('')+more('#kalender','Zum Kalender')}
+ if(k=='musik'){const L=SG().filter(s=>sFoc(s)&&!s.wait).sort(sSort),ig=(D.kpis||[]).find(x=>x.id=='ig');
+  return L.slice(0,4).map(s=>li(`data-song="${s.id}"`,'♫',esc(s.t),esc(SST[s.st][0])+(sNext(s)?' → '+esc(sNext(s)):''),SST[s.st][1])).join('')+(ig?li('data-n5go="#musik"','📸',esc(ig.v)+' Instagram-Follower',esc(ig.s)):'')+more('#musik','Alle Songs')}
+ if(k=='projekte'){const L=(D.projects||[]).filter(p=>p.st=='läuft');return (L.slice(0,5).map(p=>li(`data-n5p="${p.id}"`,'▶',esc(p.t),p.next?'→ '+esc(p.next):'')).join('')||'<div class="empty">Gerade läuft kein Projekt.</div>')+more('#projekte','Alle Projekte')}
+ if(k=='mails'){const L=mcOpen();return (L.slice(0,5).map(x=>li('data-n5go="#mails"','✉',esc(x.t),esc([x.from,x.art=='abo'&&x.amt?eur(x.amt):''].filter(Boolean).join(' · ')))).join('')||'<div class="empty">Im Mail-Check ist nichts offen.</div>')+more('#mails','Zu den Mails')}
+ if(k=='finanzen'){const t=ftot(),A=(D.fin.monat||[]).filter(active).sort((a,b)=>(+b.b||0)-(+a.b||0));
+  return li('data-n5go="#finanzen"','◆','Bleibt im Monat: '+eur(t.r),'Einnahmen '+eur(t.e)+' · Ausgaben '+eur(t.a+t.j),t.r<0?'var(--red)':'var(--h-finanzen)')+A.slice(0,4).map(x=>li('data-n5go="#finanzen"','·',esc(x.name||x.n||x.t||''),eur(+x.b)+(x.bis?' · noch '+left(x)+' Mon.':''))).join('')+more('#finanzen','Zu den Finanzen')}
+ if(k=='warten'){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));return L.slice(0,5).map(w=>{const s0=since(w.since),s=s0!=null&&s0<0?null:s0;return li(`data-wt="${w.id}"`,'⏳',esc(w.who),(s==null?'':s==0?'seit heute · ':'seit '+s+' T. · ')+esc(w.next||w.what),s>=10?'var(--p1)':'')}).join('')+more('#musik','Alle '+L.length+' anzeigen')||'<div class="empty">Du wartest auf niemanden.</div>'}
+ return ''}
+function n5Facts(){const F=[],o=open();
+ o.filter(t=>t.d&&days(t.d)<0).slice(0,2).forEach(t=>F.push(['⚠️','Überfällig: '+t.t]));
+ const nx=D.events.filter(e=>days(e.d)>=1).sort((a,b)=>a.d.localeCompare(b.d))[0];if(nx)F.push(['📅',(days(nx.d)==1?'Morgen':'In '+days(nx.d)+' Tagen')+': '+nx.t]);
+ const gig=D.events.filter(e=>e.gig&&days(e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];if(gig)F.push(['🎤','Nächster Gig '+(days(gig.d)==0?'heute':days(gig.d)==1?'morgen':'in '+days(gig.d)+' Tagen')+': '+gig.t.split(/[,(]/)[0].trim()]);
+ SG().filter(s=>sFoc(s)&&!s.wait).sort(sSort).slice(0,2).forEach(s=>{const n=sNext(s);if(n)F.push(['♫',s.t+': '+n])});
+ SG().filter(s=>s.dl&&s.st<7&&days(s.dl)>=0).sort((a,b)=>a.dl.localeCompare(b.dl)).slice(0,1).forEach(s=>F.push(['⏰',s.t+' muss '+(days(s.dl)==0?'heute':days(s.dl)==1?'morgen':'in '+days(s.dl)+' Tagen')+' fertig sein']));
+ const w=[...(D.waits||[])].filter(x=>x.since&&x.since<=T0).sort((a,b)=>a.since.localeCompare(b.since))[0];if(w&&since(w.since)>0)F.push(['⏳',w.who+' – du wartest seit '+since(w.since)+' Tagen']);
+ const mc=mcOpen().length;if(mc)F.push(['✉',mc+' Mails warten auf deine Entscheidung']);
+ const ig=(D.kpis||[]).find(x=>x.id=='ig');if(ig)F.push(['📸',ig.v+' Instagram-Follower ('+ig.s+')']);
+ const t=ftot();F.push(['◆',eur(t.r).replace(',00','')+' bleiben diesen Monat übrig']);
+ return F}
+function nexusCard(){const N=n5Nodes();if(!N.some(n=>n.k==N5sel))N5sel='todos';const cnt=N.length,F=n5Facts(),f=F[N5tick%F.length]||['',''];
+ const pos=N.map((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/cnt;return[50+38*Math.cos(a),50+37*Math.sin(a)]});
+ return `<div class="card h5c n5card" style="order:2"><h2><span><i class="ico" style="--c:var(--h-leben)">◈</i>Neural Nexus</span><span class="r">Tippen zeigt Details</span></h2>
+ <div class="n5"><svg class="n5l" viewBox="0 0 100 100" preserveAspectRatio="none">${N.map((n,i)=>`<line x1="50" y1="50" x2="${pos[i][0].toFixed(1)}" y2="${pos[i][1].toFixed(1)}" style="stroke:${n.c};animation-delay:${(-i*0.37).toFixed(2)}s" class="${n.k==N5sel?'on':''}"/>`).join('')}</svg>
+ <button class="n5core" id="n5core" title="Wochen-Check-in: Lebensbereiche bewerten"><b>${score()}</b><small>Life Score</small></button>
+ ${N.map((n,i)=>`<button class="n5n ${n.k==N5sel?'on':''} ${n.hot?'hot':''} ${pos[i][1]<40?'up':''}" data-n5="${n.k}" style="left:${pos[i][0].toFixed(1)}%;top:${pos[i][1].toFixed(1)}%;--c:${n.c};animation-delay:${(-i*0.9).toFixed(1)}s"><i></i><b>${n.n}</b><em>${esc(n.f)}</em></button>`).join('')}</div>
+ <div class="n5tick" id="n5tick"><i>${f[0]}</i><span>${esc(f[1])}</span></div>
+ <div class="n5det" id="n5det"><div class="n5dh" style="--c:${N.find(n=>n.k==N5sel).c}">${N.find(n=>n.k==N5sel).n}</div>${n5List(N5sel)}</div></div>`}
+function bindNexus5(){const v=$('v');
+ v.querySelectorAll('[data-n5]').forEach(b=>b.onclick=()=>{N5sel=b.dataset.n5;try{localStorage.setItem('los-n5',N5sel)}catch(e){}
+  v.querySelectorAll('[data-n5]').forEach(x=>x.classList.toggle('on',x===b));const i=[...v.querySelectorAll('[data-n5]')].indexOf(b);v.querySelectorAll('.n5l line').forEach((l,j)=>l.classList.toggle('on',j==i));
+  const d=$('n5det');const N=n5Nodes().find(n=>n.k==N5sel);d.innerHTML=`<div class="n5dh" style="--c:${N.c}">${N.n}</div>${n5List(N5sel)}`;d.classList.remove('in');void d.offsetWidth;d.classList.add('in');bindN5det()});
+ if($('n5core'))$('n5core').onclick=reviewSheet;
+ bindN5det()}
+function bindN5det(){const d=$('n5det');if(!d)return;
+ d.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));d.querySelectorAll('[data-eve]').forEach(b=>b.onclick=()=>evSheet(+b.dataset.eve));
+ d.querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>songSheet(+b.dataset.song));d.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>waitSheet(+b.dataset.wt));
+ d.querySelectorAll('[data-n5p]').forEach(b=>b.onclick=()=>projSheet(+b.dataset.n5p));d.querySelectorAll('[data-n5go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.n5go})}
+setInterval(()=>{if(view!='start'||document.hidden)return;const el=$('n5tick');if(!el)return;const F=n5Facts();if(!F.length)return;N5tick=(N5tick+1)%F.length;
+ el.classList.add('out');setTimeout(()=>{const f=F[N5tick];el.innerHTML=`<i>${f[0]}</i><span>${esc(f[1])}</span>`;el.classList.remove('out')},350)},4500);
 setInterval(()=>{if(view!='start')return;const b=document.querySelector('.h5bar');if(b)b.outerHTML=dayBar()},60000);
 function vStart(){
- $('v').innerHTML=`<div class="h5">${dayBar()}<div class="h5col">${heuteCard()}${weekCard()}${areasCard()}</div><div class="h5col">${tilesCard()}${songsCard()}${waitCard()}</div></div>${checkinLine()}`;
- bindTodos();bindEv($('v'));bindExt();
- $('v').querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>rateSheet(b.dataset.ar));
+ $('v').innerHTML=`<div class="h5">${dayBar()}<div class="h5col">${heuteCard()}${weekCard()}${songsCard()}</div><div class="h5col">${nexusCard()}${waitCard()}</div></div>${checkinLine()}`;
+ bindTodos();bindEv($('v'));bindExt();bindNexus5();
  $('h5ci').onclick=checkinSheet;
 }
 function vTodos(){
