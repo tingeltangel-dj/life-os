@@ -68,6 +68,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 
 .col h3{font-family:var(--mono);font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:400;color:var(--mu2);margin-bottom:8px;display:flex;align-items:center;gap:7px}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 8px currentColor}
 .tc{border:1px solid var(--line);background:var(--item);border-radius:8px;padding:10px 12px;margin-bottom:7px;display:flex;align-items:center;gap:10px}
+/* 0.33 To-do-Gruppen */
+.tdg{border:1px solid var(--line);background:var(--item);border-radius:11px;margin-bottom:7px;overflow:hidden}
+.tdg.on{border-color:var(--br)}
+.tdgh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}
+.tdgh:hover{background:rgba(255,255,255,.03)}
+.tdgh .t{flex:1;min-width:0;font-size:13px;line-height:1.35;font-weight:700}.tdgh .t small{display:block;margin-top:4px;font-weight:400}
+.tdga{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:6px;border:1px solid var(--line);font-size:12px;color:var(--mu2)}
+.tdgb{padding:0 8px 2px 20px;border-top:1px solid var(--line);padding-top:7px}
+.tdgb .tc{margin-bottom:6px}
 .tc .t{flex:1;min-width:0;font-size:13px;line-height:1.35}.tc .t small{display:block;margin-top:4px}
 .tc.done .t{color:var(--mu);text-decoration:line-through}
 .more{font-family:var(--mono);font-size:10px;color:var(--mu);letter-spacing:1px;text-decoration:none;display:block;padding:4px 2px}.more:hover{color:var(--cy)}
@@ -372,12 +381,12 @@ input,select,textarea{font-family:var(--sans);border-radius:10px;background:var(
 <p>Melde dich mit deinem Google-Konto an. Danach holt die App alles aus deinem Kevin-Vault und hält es dort aktuell.</p>
 <button id="gbtn">Mit Google verbinden</button><small id="gmsg"></small></div></div>
 <script src="config.js?v=32"></script>
-<script src="sync.js?v=32"></script>
+<script src="sync.js?v=33"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=32";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=33";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';

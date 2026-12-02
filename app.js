@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.32 (01.12. Abos automatisch in Finanzen, Kündigungen automatisch beendet)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.33 (02.12. To-do-Gruppen zum Aufklappen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -773,16 +773,29 @@ function projSheet(id,showStart){D.projects=D.projects||[];const p=id?D.projects
  if(id)$('del').onclick=()=>{if($('del').dataset.c){D.projects=D.projects.filter(x=>x.id!=id);close();render();save()}else{$('del').dataset.c=1;$('del').textContent='Wirklich löschen?'}}}
 
 /* ---------- Views ---------- */
+/* 0.33 To-do-Gruppen: To-dos mit gleichem Feld g werden zu einem aufklappbaren Punkt (Kevin, 02.12.2026).
+   Die Gruppe steht in der Spalte ihres wichtigsten To-dos und zeigt alle offenen Unterpunkte. Startet zugeklappt. */
+const TGK='los-tgfold';let tgOpen={};try{tgOpen=JSON.parse(localStorage.getItem(TGK)||'{}')||{}}catch(e){}
+const tgSave=()=>{try{localStorage.setItem(TGK,JSON.stringify(tgOpen))}catch(e){}};
+const tdSort=(a,b)=>(a.d||'9').localeCompare(b.d||'9');
+function tgCols(L){const G={},cols={1:[],2:[],3:[]};
+ L.forEach(t=>{const g=(t.g||'').trim();if(g){(G[g]=G[g]||[]).push(t)}else cols[t.p]&&cols[t.p].push({t,k:t.d||'9'})});
+ Object.entries(G).forEach(([g,M])=>{if(M.length<2){cols[M[0].p].push({t:M[0],k:M[0].d||'9'});return}M.sort((a,b)=>a.p-b.p||tdSort(a,b));const p=M[0].p,k=M.map(x=>x.d||'9').sort()[0];cols[p].push({g,M,k})});
+ [1,2,3].forEach(p=>cols[p].sort((a,b)=>a.k.localeCompare(b.k)||(a.g?0:1)-(b.g?0:1)));return cols}
+function tgRow(e){if(!e.g)return todoRow(e.t).replace('class="item','class="tc item');
+ const on=!!tgOpen[e.g],a=AR(e.M[0].a),nd=e.k!='9'?e.k:'',dd=nd?days(nd):null;
+ return `<div class="tdg ${on?'on':''}"><button class="tdgh" data-tg="${esc(e.g)}"><span class="tdga">${on?'▾':'▸'}</span><span class="t">${esc(e.g)}<small><span class="chip">${e.M.length} Punkte</span><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${nd?`<span class="chip" style="${dd<0?'color:var(--red)':dd<=1?'color:var(--cy)':''}">nächstes: ${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(nd):fd(nd)}</span>`:''}</small></span></button>${on?`<div class="tdgb">${e.M.map(t=>todoRow(t,false).replace('class="item','class="tc item')).join('')}</div>`:''}</div>`}
+function bindTg(root=document){root.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const g=b.dataset.tg;tgOpen[g]=!tgOpen[g];if(!tgOpen[g])delete tgOpen[g];tgSave();render()})}
 function todoRow(t,showArea=true){const a=AR(t.a),dd=t.d?days(t.d):null;
  return `<div class="item ${t.done?'done':''}"><button class="ck ${t.done?'on':''}" data-done="${t.id}">${t.done?'✓':''}</button><div class="t">${esc(t.t)}<small>${showArea?`<span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>`:''}${t.rep?`<span class="chip" style="color:var(--amb)">↻ ${REP[t.rep][0]}</span>`:''}${t.d?`<span class="chip" style="${dd<0&&!t.done?'color:var(--red)':dd<=1?'color:var(--cy)':''}">${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(t.d):fd(t.d)}</span>`:''}</small></div><button class="x" data-ed="${t.id}">✎</button></div>`}
 function bindTodos(){document.querySelectorAll('#v [data-done]').forEach(b=>b.onclick=()=>{const t=D.todos.find(x=>x.id==+b.dataset.done);tick(t);render();save()});
- document.querySelectorAll('#v [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed))}
+ document.querySelectorAll('#v [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));bindTg($('v'))}
 function focusList(){const o=open();const due=o.filter(t=>t.d&&days(t.d)<=2).sort((a,b)=>a.d.localeCompare(b.d));const hi=o.filter(t=>t.p==1&&!due.includes(t));return[...due,...hi].slice(0,6)}
 function evRow(e){const d=P(e.d),dd=days(e.d),a=AR(e.a);return `<div class="ev"><div class="date"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></div><div style="flex:1;min-width:0;font-size:14px">${e.gig?'🎤 ':e.dl?'⏰ ':''}${esc(e.t)}<div style="margin-top:3px"><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${e.ca?'<span class="chip">Datum ca.</span>':''}</div></div><div class="cd">${dd==0?'heute':dd==1?'morgen':'in '+dd+' T.'}</div><button class="x" data-eve="${e.id}">✎</button></div>`}
 function upcoming(n){return D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,n)}
 function bindEv(root=document){root.querySelectorAll('[data-eve]').forEach(b=>b.onclick=()=>evSheet(+b.dataset.eve))}
 
-function todoPanel(){const o=open(),T=TH();return `<div class="cols">${[1,2,3].map(p=>{const L=o.filter(t=>t.p==p).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));return `<div class="col"><h3><span class="dot" style="background:${PC(p)};color:${PC(p)}"></span>${['','Hoch','Mittel','Niedrig'][p]} <span class="chip">${L.length}</span></h3>${L.slice(0,5).map(t=>todoRow(t).replace('class="item','class="tc item')).join('')||'<div class="empty">Leer 🎉</div>'}${L.length>5?`<a class="more" href="#todos">+ ${L.length-5} weitere →</a>`:''}</div>`}).join('')}</div>`}
+function todoPanel(){const o=open(),T=TH(),C=tgCols(o);return `<div class="cols">${[1,2,3].map(p=>{const L=C[p];return `<div class="col"><h3><span class="dot" style="background:${PC(p)};color:${PC(p)}"></span>${['','Hoch','Mittel','Niedrig'][p]} <span class="chip">${L.length}</span></h3>${L.slice(0,5).map(tgRow).join('')||'<div class="empty">Leer 🎉</div>'}${L.length>5?`<a class="more" href="#todos">+ ${L.length-5} weitere →</a>`:''}</div>`}).join('')}</div>`}
 function habToday(){return D.habits.map(h=>{const d=habDone(h),ic=(h.t.match(/^\S+/)||[''])[0],nm=h.t.replace(/^\S+\s*/,''),c=((D.hlog[WK]||{})[h.id]||[]).filter(Boolean).length;return `<div class="hrow"><div class="ib">${esc(ic)}</div><div class="t">${esc(nm)}<small>${c}/${h.goal} DIESE WOCHE</small></div><button class="ck ${d?'on':''}" data-ht="${h.id}">${d?'✓':''}</button></div>`}).join('')}
 function bindStart(){bindTodos();document.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{const L=D.hlog[WK]=D.hlog[WK]||{};const r=L[b.dataset.ht]=L[b.dataset.ht]||[0,0,0,0,0,0,0];r[todayIdx]=r[todayIdx]?0:1;save();refreshSide()})}
 function vStart(){
@@ -798,7 +811,8 @@ function vStart(){
 function vTodos(){
  const o=D.todos,pr=[[1,'Hohe Priorität',PC(1)],[2,'Mittel',PC(2)],[3,'Niedrig',PC(3)]];
  const done=o.filter(t=>t.done).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
- $('v').innerHTML=`<div class="cols">${pr.map(([p,l,c])=>{const L=o.filter(t=>!t.done&&!sleeping(t)&&t.p==p).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));return `<div class="card col t3"><h3><span class="dot" style="background:${c};color:${c}"></span>${l} <span class="chip">${L.length}</span></h3>${L.map(t=>todoRow(t).replace('class="item','class="tc item')).join('')||'<div class="empty">Leer 🎉</div>'}</div>`}).join('')}</div>
+ const C=tgCols(o.filter(t=>!t.done&&!sleeping(t)));
+ $('v').innerHTML=`<div class="cols">${pr.map(([p,l,c])=>{const L=C[p];return `<div class="card col t3"><h3><span class="dot" style="background:${c};color:${c}"></span>${l} <span class="chip">${L.length}</span></h3>${L.map(tgRow).join('')||'<div class="empty">Leer 🎉</div>'}</div>`}).join('')}</div>
  ${(()=>{const W=o.filter(t=>sleeping(t)&&!t.done).sort((a,b)=>a.d.localeCompare(b.d));return W.length?`<div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-todos)">↻</i>Kommt wieder (${W.length})</span></h2>${W.map(t=>todoRow(t)).join('')}</div>`:''})()}
  <div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-finanzen)">✓</i>Erledigt (${done.length})</span> <button id="clr">Erledigte löschen</button></h2>${done.slice(0,15).map(t=>todoRow(t)).join('')||'<div class="empty">Noch nichts abgehakt.</div>'}</div>`;
  bindTodos();$('clr').onclick=()=>{D.todos=D.todos.filter(t=>!t.done);render();save()};
@@ -912,9 +926,10 @@ function todoSheet(id,pre){const t=id?D.todos.find(x=>x.id==id):Object.assign({i
  sheet(`<div class="row"><b style="font-size:18px">${id?'To-do bearbeiten':'Neues To-do'}</b><button class="x" id="cl">✕</button></div>
  <label>Was?</label><input id="tt" value="${esc(t.t)}"><div class="g2"><div><label>Bereich</label><select id="ta">${areaOpts(t.a)}</select></div><div><label>Priorität</label><select id="tp">${[[1,'Hoch'],[2,'Mittel'],[3,'Niedrig']].map(([v,l])=>`<option value="${v}" ${t.p==v?'selected':''}>${l}</option>`).join('')}</select></div></div>
  <div class="g2"><div><label>Fällig am (optional)</label><input type="date" id="td" value="${t.d}"></div><div><label>Wiederholen</label><select id="tr"><option value="">Nie</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${t.rep==k?'selected':''}>${v[0]}</option>`).join('')}</select></div></div>
+ <label>Gruppe (optional, z. B. Mentoring)</label><input id="tgi" list="tgl" value="${esc(t.g||'')}" placeholder="Leer = einzelner Punkt"><datalist id="tgl">${[...new Set(D.todos.filter(x=>x.g).map(x=>x.g))].sort().map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
  <div style="margin-top:8px;font-size:12px;color:var(--mu)">↻ Wiederkehrende To-dos springen beim Abhaken automatisch weiter und tauchen 3 Tage vor dem Termin wieder auf.</div>
  <div class="row" style="margin-top:12px">${id?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=()=>{close();render()};$('ok').onclick=()=>{t.t=$('tt').value.trim();if(!t.t)return;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(t);mcAfter('todo')}close();render();save()};
+ $('cl').onclick=()=>{close();render()};$('ok').onclick=()=>{t.t=$('tt').value.trim();if(!t.t)return;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;{const g=$('tgi').value.trim();if(g)t.g=g;else delete t.g}if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(t);mcAfter('todo')}close();render();save()};
  if(id)$('del').onclick=()=>{D.todos=D.todos.filter(x=>x.id!=id);close();render();save()};
 }
 function evSheet(id,pre){const e=id?D.events.find(x=>x.id==id):Object.assign({id:D.next,t:'',d:T0,a:'musik',_n:1},pre||{});
@@ -996,7 +1011,7 @@ function lifeMarkdown(){
  const dd=s=>s?fd(s):'';
  const PR={1:'🔴 Hoch',2:'🟢 Mittel',3:'🔵 Niedrig'};
  const o=open(),F=ftot();
- const tdLine=t=>`- [${t.done?'x':' '}] ${t.t}${t.d?' · 📅 '+dd(t.d):''}${t.rep?' · ↻ '+(REP[t.rep]||[t.rep])[0]:''} · ${ar(t.a)}`;
+ const tdLine=t=>`- [${t.done?'x':' '}] ${t.g?'**'+t.g+':** ':''}${t.t}${t.d?' · 📅 '+dd(t.d):''}${t.rep?' · ↻ '+(REP[t.rep]||[t.rep])[0]:''} · ${ar(t.a)}`;
  // Übersicht
  const st=shift(T0),S=SH[st]||SH.frei;
  let u=head('Life OS – Übersicht','🌌');
