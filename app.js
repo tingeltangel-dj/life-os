@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.43 (04.12. Song-Filter kombinierbar: Solo/Collab + Stage + Fokus usw.)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.44 (04.12. Collab-Filter nach Person: unter 🤝 Collab klappen die Leute auf)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -722,7 +722,7 @@ const sRing=(s,sz=38)=>{const c=SST[s.st][1],p=sPct(s);return `<div class="sring
 const sSort=(a,b)=>(a.paused-b.paused)||((a.prio??99)-(b.prio??99))||(a.dl||'9').localeCompare(b.dl||'9')||b.st-a.st;
 /* 0.43: drei Filter, die sich kombinieren lassen – Art (Solo/Collab), Stage, Liste (Fokus, In Arbeit …) */
 const sTyp=(s,t)=>!t||(t=='collab'?(s.partners||[]).length>0:!(s.partners||[]).length);
-function sFilter(o){o=Object.assign({},sF,o||{});return SG().filter(s=>{if(!sTyp(s,o.typ))return false;if(o.st!==null&&o.st!==undefined&&s.st!==o.st)return false;const k=o.k;
+function sFilter(o){o=Object.assign({},sF,o||{});return SG().filter(s=>{if(!sTyp(s,o.typ))return false;if(o.who&&!(s.partners||[]).some(p=>p.toLowerCase()==o.who.toLowerCase()))return false;if(o.st!==null&&o.st!==undefined&&s.st!==o.st)return false;const k=o.k;
  if(k=='fokus')return sFoc(s);if(k=='aktiv')return sAct(s);if(k=='wait')return !!s.wait&&s.st<7;if(k=='pause')return !!s.paused;if(k=='ideen')return s.st==0||(s.st==1&&!s.foc);if(k=='rel')return s.st==7;if(k=='fav')return !!s.fav;return true})}
 function songRow(s,mini){const dd=s.dl?days(s.dl):null,n=sTpl(s.st).length,nx=sNext(s),o=sOpen(s),ok=/zugesagt|angenommen|signed/i.test(s.label||'');
  return `<div class="srow ${s.paused?'paused':''}" data-song="${s.id}">${sFoc(s)&&s.prio?`<span class="srank">${s.prio}</span>`:''}${sRing(s,mini?34:40)}<div class="t"><b>${esc(s.t)}${s.fav?' <span class="sfav">♥</span>':''}</b>
@@ -738,18 +738,22 @@ function tracksPanel(){const A=SG().filter(s=>sFoc(s)).sort(sSort),W=SG().filter
 function songsPanel(){const S=SG(),act=S.filter(sAct),L=sFilter().sort(sSort),cnt=o=>sFilter(o).length;
  const tabs=[['fokus','🎯 Fokus'],['aktiv','In Arbeit'],['wait','Wartet'],['pause','Pause'],['ideen','Ideen'],['rel','Released'],['fav','♥'],['alle','Alle']].map(([k,l])=>[k,l,cnt({k})]);
  const typs=[['','Alle'],['solo','🎧 Solo'],['collab','🤝 Collab']];
+ /* 0.44: Leute aus allen Collabs, mit Anzahl (passend zu den anderen Filtern), meiste zuerst */
+ const ppl=sF.typ=='collab'?[...new Map(S.flatMap(s=>s.partners||[]).map(p=>[p.toLowerCase(),p])).values()].map(p=>[p,cnt({who:p})]).filter(([p,c])=>c>0||(sF.who||'').toLowerCase()==p.toLowerCase()).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])):[];
  return `<div class="card songs"><h2><span><i class="ico" style="--c:var(--h-musik)">♫</i>Song-Pipeline</span><span><button id="stpl">Checklisten ✎</button><button data-song="0">+ Song</button></span></h2>
  <div class="shero"><div><small>In Arbeit</small><b>${act.length}</b></div><div class="sbar">${SST.map((x,i)=>{const c=act.filter(s=>s.st==i).length;return c?`<span style="flex:${c};background:${x[1]}" title="${x[0]}: ${c}"></span>`:''}).join('')}</div><div><small>Released</small><b>${S.filter(s=>s.st==7).length}</b></div></div>
- <div class="stabs styp">${typs.map(([t,l])=>`<button data-styp="${t}" class="${(sF.typ||'')==t?'on':''}">${l} <span>${cnt({typ:t})}</span></button>`).join('')}</div>
+ <div class="stabs styp">${typs.map(([t,l])=>`<button data-styp="${t}" class="${(sF.typ||'')==t?'on':''}">${l} <span>${cnt({typ:t,who:''})}</span></button>`).join('')}</div>
+ ${ppl.length?`<div class="stabs swho">${ppl.map(([p,c])=>`<button data-swho="${esc(p)}" class="${(sF.who||'').toLowerCase()==p.toLowerCase()?'on':''}">${esc(p)} <span>${c}</span></button>`).join('')}</div>`:''}
  <div class="spipe">${SST.map((x,i)=>i==0?'':`<button data-sst="${i}" class="${sF.st===i?'on':''}"><i style="background:${x[1]}"></i>${x[0]} <b>${cnt({st:i})}</b></button>`).join('')}</div>
  <div class="stabs">${tabs.map(([k,l,c])=>`<button data-sk="${k}" class="${sF.k==k?'on':''}">${l} <span>${c}</span></button>`).join('')}</div>
- ${(sF.typ||sF.st!==null||sF.k!='alle')?`<div class="sfsum">${L.length} Songs · ${[sF.typ?{solo:'Solo',collab:'Collab'}[sF.typ]:'',sF.st!==null?SST[sF.st][0]:'',sF.k!='alle'?(tabs.find(t=>t[0]==sF.k)||[])[1]:''].filter(Boolean).join(' + ')} <a id="sfreset">Filter zurücksetzen</a></div>`:''}
+ ${(sF.typ||sF.who||sF.st!==null||sF.k!='alle')?`<div class="sfsum">${L.length} Songs · ${[sF.typ?({solo:'Solo',collab:'Collab'}[sF.typ]+(sF.who?' mit '+esc(sF.who):'')):'',sF.st!==null?SST[sF.st][0]:'',sF.k!='alle'?(tabs.find(t=>t[0]==sF.k)||[])[1]:''].filter(Boolean).join(' + ')} <a id="sfreset">Filter zurücksetzen</a></div>`:''}
  ${L.map(s=>songRow(s)).join('')||'<div class="empty">Keine Songs in diesem Filter.</div>'}</div>`}
 function bindSongs(root=document){root.querySelectorAll('[data-song]').forEach(b=>b.onclick=e=>{e.preventDefault();songSheet(+b.dataset.song)});
  root.querySelectorAll('[data-sst]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sst;sF.st=sF.st===i?null:i;sFSave();render()});
  root.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{sF.k=sF.k==b.dataset.sk?'alle':b.dataset.sk;sFSave();render()});
- root.querySelectorAll('[data-styp]').forEach(b=>b.onclick=()=>{sF.typ=b.dataset.styp;sFSave();render()});
- const rs=root.querySelector('#sfreset');if(rs)rs.onclick=()=>{sF={k:'alle',st:null,typ:''};sFSave();render()};
+ root.querySelectorAll('[data-styp]').forEach(b=>b.onclick=()=>{sF.typ=b.dataset.styp;sF.who='';sFSave();render()});
+ root.querySelectorAll('[data-swho]').forEach(b=>b.onclick=()=>{const w=b.dataset.swho;sF.who=(sF.who||'').toLowerCase()==w.toLowerCase()?'':w;sFSave();render()});
+ const rs=root.querySelector('#sfreset');if(rs)rs.onclick=()=>{sF={k:'alle',st:null,typ:'',who:''};sFSave();render()};
  const tp=root.querySelector('#stpl');if(tp)tp.onclick=songTplSheet}
 function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  const d=orig?JSON.parse(JSON.stringify(orig)):{id:D.next,t:'',st:1,prio:null,type:'Original',partners:[],label:'',dl:'',released:'',wait:'',paused:false,fav:false,bpm:'',key:'',notes:'',ref:'',link:'',todos:[],checks:{},log:[]};
