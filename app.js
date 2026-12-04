@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.40 (04.12. Fokus selbst setzen: 🎯-Knopf im Song, Reihenfolge über Prio 1, 2, 3 …)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.41 (04.12. Stage Rework raus, fertige Stages im Song mit ✓)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -62,7 +62,7 @@ function migrate(){const M=D.mig=D.mig||[];let ch=false;
  if(!M.includes('oma-weg')){D.todos=D.todos.filter(t=>!/zeit für oma und eltern/i.test(t.t||''));M.push('oma-weg');ch=true}   // 02.12.2026: braucht er nirgends
  if(!M.includes('uhrzeit-z')){(D.events||[]).forEach(e=>{const m=!e.z&&String(e.t||'').match(/^(\d{1,2})(?::(\d\d))?\s*Uhr:?\s*/i);if(m&&+m[1]<24){e.z=pad(+m[1])+':'+(m[2]||'00');e.t=e.t.slice(m[0].length)}});M.push('uhrzeit-z');ch=true}   // 02.12.: „17 Uhr: …“ → Uhrzeit-Feld, sonst doppelt
  if(ch)setTimeout(save,0)}
-function render(){migrate();SG().forEach(x=>{if(x.rang>0){x.foc=true;x.prio=x.rang}if('rang' in x)delete x.rang});
+function render(){migrate();SG().forEach(x=>{if(x.st==0){x.st=1;if(x.checks){delete x.checks['0-0'];delete x.checks['0-1']}}if(x.rang>0){x.foc=true;x.prio=x.rang}if('rang' in x)delete x.rang});
  if(view!==mLastView){if(view=='mails')mFold.g={};mLastView=view}
  const h=new Date().getHours(),gr=h<5?'Gute Nacht':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Gute Nacht';
  const st=shift(T0),S=SH[st]||SH.frei,tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
@@ -737,7 +737,7 @@ function songsPanel(){const S=SG(),act=S.filter(sAct),L=sFilter().sort(sSort);
  const tabs=[['fokus','🎯 Fokus',S.filter(s=>sFoc(s)).length],['aktiv','In Arbeit',act.length],['wait','Wartet',S.filter(s=>s.wait&&s.st<7).length],['pause','Pause',S.filter(s=>s.paused).length],['ideen','Ideen',S.filter(s=>s.st==0||(s.st==1&&!s.foc)).length],['rel','Released',S.filter(s=>s.st==7).length],['fav','♥',S.filter(s=>s.fav).length],['alle','Alle',S.length]];
  return `<div class="card songs"><h2><span><i class="ico" style="--c:var(--h-musik)">♫</i>Song-Pipeline</span><span><button id="stpl">Checklisten ✎</button><button data-song="0">+ Song</button></span></h2>
  <div class="shero"><div><small>In Arbeit</small><b>${act.length}</b></div><div class="sbar">${SST.map((x,i)=>{const c=act.filter(s=>s.st==i).length;return c?`<span style="flex:${c};background:${x[1]}" title="${x[0]}: ${c}"></span>`:''}).join('')}</div><div><small>Released</small><b>${S.filter(s=>s.st==7).length}</b></div></div>
- <div class="spipe">${SST.map((x,i)=>`<button data-sst="${i}" class="${sF.st===i?'on':''}"><i style="background:${x[1]}"></i>${x[0]} <b>${S.filter(s=>s.st==i).length}</b></button>`).join('')}</div>
+ <div class="spipe">${SST.map((x,i)=>i==0?'':`<button data-sst="${i}" class="${sF.st===i?'on':''}"><i style="background:${x[1]}"></i>${x[0]} <b>${S.filter(s=>s.st==i).length}</b></button>`).join('')}</div>
  <div class="stabs">${tabs.map(([k,l,c])=>`<button data-sk="${k}" class="${sF.k==k&&sF.st===null?'on':''}">${l} <span>${c}</span></button>`).join('')}</div>
  ${L.map(s=>songRow(s)).join('')||'<div class="empty">Keine Songs in diesem Filter.</div>'}</div>`}
 function bindSongs(root=document){root.querySelectorAll('[data-song]').forEach(b=>b.onclick=e=>{e.preventDefault();songSheet(+b.dataset.song)});
@@ -750,7 +750,7 @@ function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  const ck=(x)=>`<label class="sck ${d.checks[x.id]?'done':''}"><input type="checkbox" data-c="${x.id}" ${d.checks[x.id]?'checked':''}><span>${esc(x.t)}</span></label>`;
  const draw=()=>{const n=sTpl(d.st).length,dn=sDone(d,d.st);sheet(`<div class="row"><b style="font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mu2)">${orig?'♫ Song':'♫ Neuer Song'}</b><button class="x" id="cl">✕</button></div>
  <div class="shead">${sRing(d,54)}<div style="flex:1;min-width:0"><input id="s_t" value="${esc(d.t)}" placeholder="Songname"><small class="sub">${esc(sWith(d))}${d.label?' · '+esc(d.label):''}</small></div></div>
- <label>Stage</label><div class="sstg">${SST.map((x,i)=>`<button data-i="${i}" class="${d.st==i?'on':''}" style="${d.st==i?'background:'+x[1]+';color:#0b0b10':''}">${x[0]}</button>`).join('')}</div>
+ <label>Stage</label><div class="sstg">${SST.map((x,i)=>{if(i==0)return '';const n=sTpl(i).length,fin=i<d.st||(i==d.st&&i<7&&n>0&&sDone(d,i)==n);return `<button data-i="${i}" class="${d.st==i?'on':''} ${fin?'dn':''}" style="${d.st==i?'background:'+x[1]+';color:#0b0b10':fin?'border-color:'+x[1]+';color:'+x[1]:''}">${fin?'✓ ':''}${x[0]}</button>`}).join('')}</div>
  <div class="ssec">✅ Checkliste ${SST[d.st][0]} <span>${dn}/${n}</span></div>${sTpl(d.st).map(ck).join('')||'<div class="sub" style="font-size:12.5px">Keine Punkte für diese Stage (über „Checklisten ✎“ anlegen).</div>'}
  ${n&&dn==n&&d.st>0&&d.st<7?`<button class="btn" id="snext" style="width:100%;margin-top:8px">✓ Alles erledigt → weiter zu ${SST[d.st+1][0]}</button>`:''}
  <div class="ssec">🎯 Song-To-dos <span>${d.todos.filter(x=>!x.d).length} offen</span></div>
@@ -769,7 +769,7 @@ function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  <div class="g2"><div><label>Release-Datum</label><input id="s_released" type="date" value="${d.released||''}"></div><div><label>Link</label><input id="s_link" value="${esc(d.link)}"></div></div>
  <label>Referenz / Inspiration</label><input id="s_ref" value="${esc(d.ref)}">
  <label>Bemerkungen</label><textarea id="s_notes" rows="3">${esc(d.notes)}</textarea>
- <div class="ssec">Andere Stages</div>${SST.map((x,i)=>i==d.st||!sTpl(i).length?'':`<div style="margin-top:8px;color:${x[1]};font-size:12.5px;font-weight:600">${x[0]} (${sDone(d,i)}/${sTpl(i).length})</div>`+sTpl(i).map(ck).join('')).join('')}
+ <div class="ssec">Andere Stages</div>${SST.map((x,i)=>i==0||i==d.st||!sTpl(i).length?'':`<div style="margin-top:8px;color:${x[1]};font-size:12.5px;font-weight:600">${x[0]} (${sDone(d,i)}/${sTpl(i).length})</div>`+sTpl(i).map(ck).join('')).join('')}
  </details>
  <div class="row" style="margin-top:16px">${orig?'<button class="btn g" id="s_del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="s_ok">Speichern</button></div>`);
  const sh=$('sh');
@@ -788,7 +788,7 @@ function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  $('s_ok').onclick=()=>{grab();if(!d.t){$('s_t').focus();return}if(orig)Object.assign(orig,d);else{D.next++;S.push(d)}close();render();save()};
  if(orig)$('s_del').onclick=()=>{if($('s_del').dataset.c){D.songs=S.filter(x=>x.id!=id);close();render();save()}else{$('s_del').dataset.c=1;$('s_del').textContent='Wirklich löschen?'}};
  };draw()}
-function songTplSheet(){const T=STP();const draw=()=>{sheet(`<div class="row"><b style="font-size:18px">Checklisten pro Stage</b><button class="x" id="cl">✕</button></div><p class="sub" style="font-size:12.5px">Gilt für alle Songs. Punkte ändern, löschen oder neue hinzufügen.</p>`+SST.map((x,i)=>`<div class="ssec" style="color:${x[1]}">${x[0]}</div>`+(T[i]||[]).map((c,j)=>`<div class="std"><input type="text" data-s="${i}" data-j="${j}" value="${esc(c.t)}"><button class="x" data-rm="${i}-${j}">✕</button></div>`).join('')+`<div class="std"><input type="text" id="nt${i}" placeholder="Neuer Punkt …"><button class="btn g s" data-ad="${i}">+</button></div>`).join('')+`<button class="btn" id="ok" style="width:100%;margin-top:14px">Fertig</button>`);
+function songTplSheet(){const T=STP();const draw=()=>{sheet(`<div class="row"><b style="font-size:18px">Checklisten pro Stage</b><button class="x" id="cl">✕</button></div><p class="sub" style="font-size:12.5px">Gilt für alle Songs. Punkte ändern, löschen oder neue hinzufügen.</p>`+SST.map((x,i)=>i==0?'':`<div class="ssec" style="color:${x[1]}">${x[0]}</div>`+(T[i]||[]).map((c,j)=>`<div class="std"><input type="text" data-s="${i}" data-j="${j}" value="${esc(c.t)}"><button class="x" data-rm="${i}-${j}">✕</button></div>`).join('')+`<div class="std"><input type="text" id="nt${i}" placeholder="Neuer Punkt …"><button class="btn g s" data-ad="${i}">+</button></div>`).join('')+`<button class="btn" id="ok" style="width:100%;margin-top:14px">Fertig</button>`);
  const g=()=>$('sh').querySelectorAll('[data-s]').forEach(e=>T[e.dataset.s][e.dataset.j].t=e.value);
  $('sh').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{g();const[i,j]=b.dataset.rm.split('-');T[i].splice(+j,1);draw()});
  $('sh').querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{g();const i=b.dataset.ad,v=$('nt'+i).value.trim();if(v){(T[i]=T[i]||[]).push({id:i+'-n'+(D.next++),t:v});draw()}});
@@ -798,7 +798,7 @@ function songsMd(head,dd){let m=head('Songs','♫');const S=SG();
  const sec=(ti,L)=>L.length?`## ${ti} (${L.length})\n`+L.map(s=>{const nx=(s.todos||[]).filter(x=>!x.d).map(x=>x.t);const cl=s.st>0&&s.st<7?sTpl(s.st).filter(x=>!(s.checks||{})[x.id]).map(x=>x.t):[];
   return `### ${s.t} – ${SST[s.st][0]} (${sPct(s)} %)\n- ${sWith(s)}${s.label?' · '+s.label:''}${s.dl?' · Deadline '+dd(s.dl):''}${s.wait?' · ⏳ wartet auf '+(s.wait=='label'?(s.label||'Label'):'Partner'):''}${s.paused?' · ⏸ pausiert':''}\n`+(nx.length?nx.map(x=>`- [ ] ${x}`).join('\n')+'\n':'')+(cl.length?`- Checkliste offen: ${cl.join(' · ')}\n`:'')+((s.log||[]).length?`- Zuletzt: ${dd(s.log[s.log.length-1].d)} – ${s.log[s.log.length-1].t}\n`:'')}).join('\n')+'\n':'';
  m+=sec('🎯 Fokus',S.filter(s=>sFoc(s)).sort(sSort).map(x=>Object.assign({},x,{t:(x.prio?x.prio+'. ':'')+x.t})))+sec('Wartet auf andere',S.filter(s=>s.wait&&s.st<7&&!sFoc(s)))+sec('Weitere in Arbeit',S.filter(s=>sAct(s)&&!sFoc(s)).sort(sSort))+sec('Pausiert',S.filter(s=>s.paused&&s.st<7));
- m+=`## Ideen & Rework\n`+(S.filter(s=>s.st==0||(s.st==1&&!s.prio&&!s.wait&&!s.paused&&false)).map(s=>`- ${s.t}${(s.partners||[]).length?' ('+sWith(s)+')':''}`).join('\n')||'_keine_')+'\n\n';
+ m+=`## Ideen\n`+(S.filter(s=>s.st==0||(s.st==1&&!s.prio&&!s.wait&&!s.paused&&false)).map(s=>`- ${s.t}${(s.partners||[]).length?' ('+sWith(s)+')':''}`).join('\n')||'_keine_')+'\n\n';
  m+=`## Released\n`+(S.filter(s=>s.st==7).sort((a,b)=>(b.released||'').localeCompare(a.released||'')).map(s=>`- ${s.t}${s.label?' · '+s.label:''}${s.released?' · '+dd(s.released):''}`).join('\n')||'_noch keine_')+'\n';
  return m}
 
