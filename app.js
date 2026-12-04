@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.41 (04.12. Stage Rework raus, fertige Stages im Song mit ✓)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.42 (04.12. Stage antippen = nur ansehen, fertige Stages bleiben abgehakt)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -747,12 +747,14 @@ function bindSongs(root=document){root.querySelectorAll('[data-song]').forEach(b
 function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  const d=orig?JSON.parse(JSON.stringify(orig)):{id:D.next,t:'',st:1,prio:null,type:'Original',partners:[],label:'',dl:'',released:'',wait:'',paused:false,fav:false,bpm:'',key:'',notes:'',ref:'',link:'',todos:[],checks:{},log:[]};
  ['todos','log','partners'].forEach(k=>d[k]=d[k]||[]);d.checks=d.checks||{};
- const ck=(x)=>`<label class="sck ${d.checks[x.id]?'done':''}"><input type="checkbox" data-c="${x.id}" ${d.checks[x.id]?'checked':''}><span>${esc(x.t)}</span></label>`;
- const draw=()=>{const n=sTpl(d.st).length,dn=sDone(d,d.st);sheet(`<div class="row"><b style="font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mu2)">${orig?'♫ Song':'♫ Neuer Song'}</b><button class="x" id="cl">✕</button></div>
+ /* 0.42: Stage antippen zeigt nur deren Checkliste (vs), ändert die Stage nicht. Frühere Stages gelten als komplett abgehakt. */
+ let vs=d.st;
+ const ck=(x,st)=>{const on=st<d.st||!!d.checks[x.id];return `<label class="sck ${on?'done':''}"><input type="checkbox" data-c="${x.id}" ${on?'checked':''} ${st<d.st?'disabled':''}><span>${esc(x.t)}</span></label>`};
+ const draw=()=>{if(vs<1||vs>7)vs=d.st;const n=sTpl(vs).length,dn=vs<d.st?n:sDone(d,vs);sheet(`<div class="row"><b style="font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mu2)">${orig?'♫ Song':'♫ Neuer Song'}</b><button class="x" id="cl">✕</button></div>
  <div class="shead">${sRing(d,54)}<div style="flex:1;min-width:0"><input id="s_t" value="${esc(d.t)}" placeholder="Songname"><small class="sub">${esc(sWith(d))}${d.label?' · '+esc(d.label):''}</small></div></div>
- <label>Stage</label><div class="sstg">${SST.map((x,i)=>{if(i==0)return '';const n=sTpl(i).length,fin=i<d.st||(i==d.st&&i<7&&n>0&&sDone(d,i)==n);return `<button data-i="${i}" class="${d.st==i?'on':''} ${fin?'dn':''}" style="${d.st==i?'background:'+x[1]+';color:#0b0b10':fin?'border-color:'+x[1]+';color:'+x[1]:''}">${fin?'✓ ':''}${x[0]}</button>`}).join('')}</div>
- <div class="ssec">✅ Checkliste ${SST[d.st][0]} <span>${dn}/${n}</span></div>${sTpl(d.st).map(ck).join('')||'<div class="sub" style="font-size:12.5px">Keine Punkte für diese Stage (über „Checklisten ✎“ anlegen).</div>'}
- ${n&&dn==n&&d.st>0&&d.st<7?`<button class="btn" id="snext" style="width:100%;margin-top:8px">✓ Alles erledigt → weiter zu ${SST[d.st+1][0]}</button>`:''}
+ <label>Stage</label><div class="sstg">${SST.map((x,i)=>{if(i==0)return '';const n=sTpl(i).length,fin=i<d.st||(i==d.st&&i<7&&n>0&&sDone(d,i)==n);return `<button data-i="${i}" class="${d.st==i?'on':''} ${fin?'dn':''}" style="${d.st==i?'background:'+x[1]+';color:#0b0b10':fin?'border-color:'+x[1]+';color:'+x[1]:''}${vs==i&&d.st!=i?';box-shadow:0 0 0 2px '+x[1]:''}">${fin?'✓ ':''}${x[0]}</button>`}).join('')}</div>
+ <div class="ssec">✅ Checkliste ${SST[vs][0]}${vs<d.st?' – fertig':vs>d.st?' – kommt noch':''} <span>${dn}/${n}</span></div>${sTpl(vs).map(x=>ck(x,vs)).join('')||'<div class="sub" style="font-size:12.5px">Keine Punkte für diese Stage (über „Checklisten ✎“ anlegen).</div>'}
+ ${vs!=d.st?`<button class="btn g s" id="sset" style="width:100%;margin-top:8px">Song auf ${SST[vs][0]} setzen (jetzt: ${SST[d.st][0]})</button>`:''}${vs==d.st&&n&&dn==n&&d.st>0&&d.st<7?`<button class="btn" id="snext" style="width:100%;margin-top:8px">✓ Alles erledigt → weiter zu ${SST[d.st+1][0]}</button>`:''}
  <div class="ssec">🎯 Song-To-dos <span>${d.todos.filter(x=>!x.d).length} offen</span></div>
  ${d.todos.map((t,i)=>`<div class="std ${t.d?'done':''}"><input type="checkbox" data-ti="${i}" ${t.d?'checked':''}><input type="text" data-tt="${i}" value="${esc(t.t)}"><button class="x" data-tx="${i}">✕</button></div>`).join('')}
  <div class="std"><span style="width:18px"></span><input type="text" id="s_nt" placeholder="Neuer Punkt, z. B. Kick tauschen …"><button class="btn g s" id="s_add">+</button></div>
@@ -769,12 +771,13 @@ function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  <div class="g2"><div><label>Release-Datum</label><input id="s_released" type="date" value="${d.released||''}"></div><div><label>Link</label><input id="s_link" value="${esc(d.link)}"></div></div>
  <label>Referenz / Inspiration</label><input id="s_ref" value="${esc(d.ref)}">
  <label>Bemerkungen</label><textarea id="s_notes" rows="3">${esc(d.notes)}</textarea>
- <div class="ssec">Andere Stages</div>${SST.map((x,i)=>i==0||i==d.st||!sTpl(i).length?'':`<div style="margin-top:8px;color:${x[1]};font-size:12.5px;font-weight:600">${x[0]} (${sDone(d,i)}/${sTpl(i).length})</div>`+sTpl(i).map(ck).join('')).join('')}
+ <div class="ssec">Andere Stages</div>${SST.map((x,i)=>i==0||i==d.st||!sTpl(i).length?'':`<div style="margin-top:8px;color:${x[1]};font-size:12.5px;font-weight:600">${x[0]} (${sDone(d,i)}/${sTpl(i).length})</div>`+sTpl(i).map(x=>ck(x,i)).join('')).join('')}
  </details>
  <div class="row" style="margin-top:16px">${orig?'<button class="btn g" id="s_del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="s_ok">Speichern</button></div>`);
  const sh=$('sh');
  const grab=()=>{d.t=$('s_t').value.trim();['type','label','dl','released','notes','ref','link','bpm','key'].forEach(k=>d[k]=$('s_'+k).value.trim());if($('s_prio'))d.prio=$('s_prio').value?+$('s_prio').value:null;d.partners=$('s_partners').value.split(',').map(x=>x.trim()).filter(Boolean);sh.querySelectorAll('[data-tt]').forEach(e=>d.todos[+e.dataset.tt].t=e.value)};
- sh.querySelectorAll('.sstg button').forEach(b=>b.onclick=()=>{grab();d.st=+b.dataset.i;if(d.st==7&&!d.released)d.released=T0;draw()});
+ sh.querySelectorAll('.sstg button').forEach(b=>b.onclick=()=>{grab();vs=+b.dataset.i;draw()});
+ if($('sset'))$('sset').onclick=()=>{grab();d.st=vs;d.log.push({d:T0,t:'→ '+SST[d.st][0]});if(d.st==7&&!d.released)d.released=T0;draw()};
  sh.querySelectorAll('[data-c]').forEach(b=>b.onchange=()=>{grab();if(b.checked)d.checks[b.dataset.c]=1;else delete d.checks[b.dataset.c];draw()});
  sh.querySelectorAll('[data-ti]').forEach(b=>b.onchange=()=>{grab();d.todos[+b.dataset.ti].d=b.checked;if(b.checked)d.log.push({d:T0,t:'✓ '+d.todos[+b.dataset.ti].t});draw()});
  sh.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{grab();d.todos.splice(+b.dataset.tx,1);draw()});
@@ -782,7 +785,7 @@ function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  const addT=()=>{grab();const v=$('s_nt').value.trim();if(v){d.todos.push({t:v,d:false});draw();$('s_nt').focus()}};
  const addL=()=>{grab();const v=$('s_nl').value.trim();if(v){d.log.push({d:T0,t:v});draw();$('s_nl').focus()}};
  $('s_add').onclick=addT;$('s_nt').onkeydown=e=>{if(e.key=='Enter')addT()};$('s_addl').onclick=addL;$('s_nl').onkeydown=e=>{if(e.key=='Enter')addL()};
- if($('snext'))$('snext').onclick=()=>{grab();d.st++;d.log.push({d:T0,t:'→ '+SST[d.st][0]});if(d.st==7&&!d.released)d.released=T0;draw()};
+ if($('snext'))$('snext').onclick=()=>{grab();d.st++;vs=d.st;d.log.push({d:T0,t:'→ '+SST[d.st][0]});if(d.st==7&&!d.released)d.released=T0;draw()};
  $('s_w').onclick=()=>{grab();d.wait=d.wait?'':'partner';draw()};$('s_p').onclick=()=>{grab();d.paused=!d.paused;draw()};$('s_f').onclick=()=>{grab();d.fav=!d.fav;draw()};$('s_fo').onclick=()=>{grab();d.foc=!d.foc;draw()};
  $('cl').onclick=close;
  $('s_ok').onclick=()=>{grab();if(!d.t){$('s_t').focus();return}if(orig)Object.assign(orig,d);else{D.next++;S.push(d)}close();render();save()};
