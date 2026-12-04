@@ -668,17 +668,17 @@
       nocfg: 'Die App ist noch nicht mit Google eingerichtet (Client-ID fehlt in config.js).',
       idle: ''
     })[state] || '';
-    H.sheet(`<div id="losp"><div class="row"><b style="font-size:18px">☁ Vault &amp; App</b><button class="x" id="lcl">✕</button></div>
-      <p style="margin:6px 0 12px;color:var(--mu);font-size:13.5px;line-height:1.5">${txt}</p>
-      <div style="font-family:var(--mono);font-size:11.5px;color:var(--mu);margin-bottom:12px">Letzter Abgleich: ${when}<br>Ablage: Meine Ablage › ${CFG.vault} › ${CFG.folder}</div>
+    H.sheet(`<div id="losp"><div class="row"><b style="font-size:calc(18px*var(--fs,1))">☁ Vault &amp; App</b><button class="x" id="lcl">✕</button></div>
+      <p style="margin:6px 0 12px;color:var(--mu);font-size:calc(13.5px*var(--fs,1));line-height:1.5">${txt}</p>
+      <div style="font-family:var(--mono);font-size:calc(11.5px*var(--fs,1));color:var(--mu);margin-bottom:12px">Letzter Abgleich: ${when}<br>Ablage: Meine Ablage › ${CFG.vault} › ${CFG.folder}</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         ${hasTok() ? `<button class="btn" id="lsy">↻ Jetzt abgleichen</button><button class="btn g" id="lml">✉ Mails holen</button>` : `<button class="btn" id="lli">Mit Google verbinden</button>`}
         ${installEvt && !standalone ? `<button class="btn g" id="lin">⬇ App installieren</button>` : ''}
         ${hasTok() ? `<button class="btn g" id="llo" style="margin-left:auto">Abmelden</button>` : ''}
       </div>
-      ${!standalone && isIOS ? `<p style="margin-top:12px;font-size:12.5px;color:var(--mu)">Aufs iPhone holen: in Safari unten auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</p>` : ''}
-      ${!standalone && !isIOS && !installEvt ? `<p style="margin-top:12px;font-size:12.5px;color:var(--mu)">Installieren: im Browser-Menü (⋮) auf <b>App installieren</b> bzw. <b>Zum Startbildschirm hinzufügen</b>.</p>` : ''}
-      <p style="margin-top:12px;font-size:12px;color:var(--mu)">Alles, was du hier einträgst, landet automatisch im Vault: <code>life-os.json</code> (Daten) plus lesbare Notizen für Obsidian. Was du in Obsidian unter <b>Life OS › Eingang</b> schreibst, holt die App ab.</p></div>`);
+      ${!standalone && isIOS ? `<p style="margin-top:12px;font-size:calc(12.5px*var(--fs,1));color:var(--mu)">Aufs iPhone holen: in Safari unten auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</p>` : ''}
+      ${!standalone && !isIOS && !installEvt ? `<p style="margin-top:12px;font-size:calc(12.5px*var(--fs,1));color:var(--mu)">Installieren: im Browser-Menü (⋮) auf <b>App installieren</b> bzw. <b>Zum Startbildschirm hinzufügen</b>.</p>` : ''}
+      <p style="margin-top:12px;font-size:calc(12px*var(--fs,1));color:var(--mu)">Alles, was du hier einträgst, landet automatisch im Vault: <code>life-os.json</code> (Daten) plus lesbare Notizen für Obsidian. Was du in Obsidian unter <b>Life OS › Eingang</b> schreibst, holt die App ab.</p></div>`);
     const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f };
     on('lcl', H.close);
     on('lli', async () => { try { await login(); await sync({ mails: true }); panel(true) } catch (e) { setStatus('login'); alert(e.message) } });

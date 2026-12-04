@@ -18,3 +18,6 @@ In Obsidian: Kevin-Vault › Life OS › Eingang  – dort einfach Zeilen mit "-
 die App sortiert sie beim nächsten Abgleich als To-do / Termin / Idee ein.
 
 Die Website wird über GitHub Pages veröffentlicht. Claude spielt neue Versionen ein.
+
+Schriftgröße (seit 0.45): pro Gerät einstellbar unter Design. Für Änderungen am Code gilt:
+Schriftgrößen immer als font-size:calc(Npx*var(--fs,1)) schreiben, nie als nacktes font-size:Npx.

@@ -44,7 +44,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.44 (04.12. Collab-Filter nach Person: unter 🤝 Collab klappen die Leute auf)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.45 (04.12. Schriftgröße pro Gerät: Design → Schriftgröße, A− / A+)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -339,7 +339,7 @@ function mcBind(box,h,A){const re=()=>mRes(h,A),one=id=>mcList().find(x=>x.id==i
 const mTid=x=>x.id||((String(x.link||'').match(/#[a-z]+\/([0-9a-f]{10,})$/i)||[])[1])||'';
 function mWhen(t){if(!t)return '';const d=new Date(t);return `${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} · ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 function mailFrame(html){   // Mail-HTML abgeschottet anzeigen: keine Skripte, Links gehen nach draußen
- const css='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; object-src \'none\'; img-src https: data:; style-src \'unsafe-inline\' https:; font-src https: data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>html{margin:0;padding:0}body{margin:0;padding:10px;background:#fff;color:#111;font:15px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap}</style>';
+ const css='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; object-src \'none\'; img-src https: data:; style-src \'unsafe-inline\' https:; font-src https: data:"><meta name="referrer" content="no-referrer"><base target="_blank"><style>html{margin:0;padding:0}body{margin:0;padding:10px;background:#fff;color:#111;zoom:'+fsGet()+';font:15px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap}</style>';
  return `<iframe class="mfr" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" srcdoc="${esc(css+html)}"></iframe>`}
 function mailText(t){return `<div class="mtx">${esc(t).replace(/https?:\/\/[^\s<>"']+?(?=&gt;|&lt;|&quot;|[)\].,;!?]*(?:\s|$))/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</div>`}
 function mailThreadHtml(box,L){   // L = [{from,at,html,text,files}]
@@ -354,7 +354,7 @@ function mailThreadHtml(box,L){   // L = [{from,at,html,text,files}]
 function mailSheet(x){
  const cur=mailSheet.cur={},a=x.a||{},tid=mTid(x),gm=x.link?`<a class="btn g s" href="${esc(x.link)}" target="_blank" rel="noopener">In Gmail öffnen ↗</a>`:'';
  const pre=x.txt?mailText(x.txt+' …'):'';
- sheet(`<div class="row"><b style="font-size:13px;color:var(--mu)">✉ ${esc(a.addr||'')}</b><button class="x" id="cl">✕</button></div>
+ sheet(`<div class="row"><b style="font-size:calc(13px*var(--fs,1));color:var(--mu)">✉ ${esc(a.addr||'')}</b><button class="x" id="cl">✕</button></div>
  <div class="mread"><h3>${esc(x.t||'(ohne Betreff)')}</h3>
   <div class="mmeta"><b>${esc(x.from||'')}</b>${x.fa&&x.fa!=x.from?` <span>&lt;${esc(x.fa)}&gt;</span>`:''}<small>${mWhen(x.at)}</small></div>
   <div id="mbd">${tid?'<div class="empty">Lade Mail …</div>':(pre||'<div class="empty">Keine Vorschau vorhanden.</div>')}</div>
@@ -387,6 +387,13 @@ function mailLoad(force){if(mLoading||!LOS.mailHub||!(LOS.hasTok&&LOS.hasTok()))
  LOS.mailHub(force,(t,partial)=>{if(partial)mRedraw=true;else msg(t)}).then(h=>{mLoading=false;if(view!='mails')return;const ch=JSON.stringify(h)!=before;if(ch||force){const typing=document.activeElement&&document.activeElement.id=='mq';if(!$('ov').classList.contains('on')&&!typing)vMails(false);else mRedraw=true;if(force)msg('✓ Aktuell')}})
  .catch(e=>{mLoading=false;msg(e&&e.auth?'Google-Verbindung abgelaufen – bitte oben bei ☁ neu verbinden':e&&/VAULT/.test(e.code||'')?'Vault nicht gefunden – oben bei ☁ nachsehen':'Mails konnten nicht geladen werden: '+((e&&e.message)||e))})}
 
+/* ---------- Schriftgröße (0.45): pro Gerät einstellbar. Liegt nur im Gerät (localStorage), nicht im Vault –
+   so haben Handy, PC, Laptop, Mac und Mac-Widget jeweils ihre eigene Größe. Wirkt über --fs auf alle font-size im CSS. ---------- */
+const FSK='lifeos-fs',FSMIN=.8,FSMAX=1.6;
+let fsCur=(()=>{try{const f=parseFloat(localStorage.getItem(FSK));return f>=.7&&f<=1.7?f:1}catch(e){return 1}})();   // aktueller Wert auch im Arbeitsspeicher, falls das Gerät nichts speichern darf
+const fsGet=()=>fsCur;
+function fsSet(f){f=fsCur=Math.max(FSMIN,Math.min(FSMAX,Math.round(f*10)/10));try{if(f==1)localStorage.removeItem(FSK);else localStorage.setItem(FSK,String(f))}catch(e){}
+ const h=document.documentElement;h.style.setProperty('--fs',f);h.classList.toggle('fsbig',f>1);return f}
 /* ---------- Farben (Farbwähler) ---------- */
 const DEF={bg:'#040a0e',panel:'#0e161b',item:'#121c22',line:'#1c2a30',br:'#3b4b53',tx:'#e8f1f4',mu:'#5d7178',cy:'#4db7df',cy2:'#87b8a8',amb:'#e6c273',ok:'#4fae6e',p1:'#d97a7a',p2:'#8fd1b4',p3:'#7fb8e6',
  hub:{musik:'#e05a5a',projekte:'#7fd3c4',finanzen:'#4fc28a',todos:'#e8a04a',kalender:'#a98bea',leben:'#4db7df',warten:'#e39ab8'}};
@@ -651,12 +658,14 @@ function bindNexus(){const cv=$('nexus');if(!cv)return;G.hover=null;G.ptr.clear(
 
 function clearJust(){D.todos.forEach(o=>delete o._just);refreshSide()}
 function refreshSide(){if(view!='start')return;if(!$('ov').classList.contains('on'))render();else setTimeout(()=>{if(view=='start')render()},0)}
-function rateSheet(id){const a=AR(id);sheet(`<div class="row"><b style="font-size:17px">${a.i} ${esc(a.n)}</b><button class="x" id="cl">✕</button></div>${rated(id).length?`<div style="font-size:12.5px;color:var(--mu);margin:6px 0">Berechnet aus ${rated(id).length} fertigen Projekt${rated(id).length>1?'en':''}: ${rated(id).map(p=>remo(p.rate)+' '+esc(p.t)).join(' · ')}. Der nächste Projektabschluss rechnet neu.</div>`:`<div style="font-size:12.5px;color:var(--mu);margin:6px 0">Noch kein fertiges Projekt hier bewertet. Sobald du eins abschließt, berechnet sich der Wert automatisch.</div>`}<label>Wie zufrieden bist du gerade? (1–10)</label><div class="seg">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-sc="${n}" style="${n==a.s?`background:${a.c};color:#05080a;font-weight:600`:''}">${n}</button>`).join('')}</div>`);
+function rateSheet(id){const a=AR(id);sheet(`<div class="row"><b style="font-size:calc(17px*var(--fs,1))">${a.i} ${esc(a.n)}</b><button class="x" id="cl">✕</button></div>${rated(id).length?`<div style="font-size:calc(12.5px*var(--fs,1));color:var(--mu);margin:6px 0">Berechnet aus ${rated(id).length} fertigen Projekt${rated(id).length>1?'en':''}: ${rated(id).map(p=>remo(p.rate)+' '+esc(p.t)).join(' · ')}. Der nächste Projektabschluss rechnet neu.</div>`:`<div style="font-size:calc(12.5px*var(--fs,1));color:var(--mu);margin:6px 0">Noch kein fertiges Projekt hier bewertet. Sobald du eins abschließt, berechnet sich der Wert automatisch.</div>`}<label>Wie zufrieden bist du gerade? (1–10)</label><div class="seg">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-sc="${n}" style="${n==a.s?`background:${a.c};color:#05080a;font-weight:600`:''}">${n}</button>`).join('')}</div>`);
  $('cl').onclick=close;document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{a.s=+b.dataset.sc;save();close();refreshSide()})}
 function designSheet(){const t=TH();
  const cp=(k,l,v,dat)=>`<label class="cp"><input type="color" value="${v}" ${dat}><span>${l}</span><code>${v.toUpperCase()}</code></label>`;
  const base=[['bg','Hintergrund'],['panel','Panels'],['item','Einträge'],['line','Linien'],['br','Ecken'],['tx','Text'],['mu','Text grau'],['cy','Akzent'],['cy2','Begrüßung'],['amb','Score / Gold'],['ok','Erledigt / Fortschritt']];
- sheet(`<div class="row"><b style="font-size:17px">◐ Design & Farben</b><button class="x" id="cl">✕</button></div>
+ sheet(`<div class="row"><b style="font-size:calc(17px*var(--fs,1))">◐ Design & Farben</b><button class="x" id="cl">✕</button></div>
+ <div class="sec">Schriftgröße · nur dieses Gerät</div><div class="fsz"><button data-fs="-1" title="Schrift kleiner">A−</button><b id="fsv"></b><button data-fs="1" title="Schrift größer">A+</button><button data-fs="0" class="rs">Standard</button></div>
+ <div class="hint">Gilt nur hier. Handy, PC, Laptop, Mac und Mac-Widget merken sich jeweils ihre eigene Größe.</div>
  <div class="sec">Vorlagen</div><div class="presets">${Object.entries(PRESETS).map(([n,p])=>{const m=Object.assign({},DEF,p);return `<button data-pre="${n}"><i>${[m.bg,m.cy,m.amb,m.cy2].map(c=>`<b style="background:${c}"></b>`).join('')}</i>${n}</button>`}).join('')}</div>
  <div class="sec">Grundfarben</div><div class="cpick">${base.map(([k,l])=>cp(k,l,t[k],`data-k="${k}"`)).join('')}</div>
  <div class="sec">Prioritäten</div><div class="cpick">${[['p1','Hoch'],['p2','Mittel'],['p3','Niedrig']].map(([k,l])=>cp(k,l,t[k],`data-k="${k}"`)).join('')}</div>
@@ -664,6 +673,8 @@ function designSheet(){const t=TH();
  <div class="sec">Lebensbereiche</div><div class="cpick">${D.areas.map(a=>cp(a.id,a.i+' '+a.n,a.c,`data-area="${a.id}"`)).join('')}</div>
  <button class="btn g" id="rst" style="width:100%;margin-top:16px">Alles auf RONE-Look zurücksetzen</button>`);
  const set=()=>{applyTheme()};
+ const fsShow=()=>{const f=fsGet();$('fsv').textContent=Math.round(f*100)+' %';document.querySelector('[data-fs="-1"]').disabled=f<=FSMIN;document.querySelector('[data-fs="1"]').disabled=f>=FSMAX;document.querySelector('[data-fs="0"]').disabled=f==1};
+ document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const d=+b.dataset.fs;fsSet(d?fsGet()+d*.1:1);fsShow()});fsShow();
  document.querySelectorAll('#sh input[type=color]').forEach(inp=>{inp.oninput=()=>{D.theme=D.theme||{};const v=inp.value;
   if(inp.dataset.k)D.theme[inp.dataset.k]=v;else if(inp.dataset.hub){D.theme.hub=D.theme.hub||{};D.theme.hub[inp.dataset.hub]=v}else if(inp.dataset.area)AR(inp.dataset.area).c=v;
   inp.parentNode.querySelector('code').textContent=v.toUpperCase();set()};inp.onchange=()=>save()});
@@ -718,7 +729,7 @@ const sWith=s=>(s.partners||[]).length?'mit '+s.partners.join(' & '):'Solo';
 /* nächster Schritt: erst eigene Song-To-dos, dann der erste offene Punkt der Checkliste */
 function sNext(s){const t=(s.todos||[]).find(x=>!x.d);if(t)return t.t;if(s.st>=7)return '';const c=sTpl(s.st).find(x=>!(s.checks||{})[x.id]);return c?c.t:(s.st<7?'Checkliste fertig → weiter zu '+SST[s.st+1][0]:'')}
 const sOpen=s=>(s.todos||[]).filter(x=>!x.d).length;
-const sRing=(s,sz=38)=>{const c=SST[s.st][1],p=sPct(s);return `<div class="sring" style="width:${sz}px;height:${sz}px;background:conic-gradient(${c} ${p}%,rgba(255,255,255,.08) 0)"><i>${s.paused?'⏸':s.wait?'⏳':p+'%'}</i></div>`};
+const sRing=(s,sz=38)=>{const c=SST[s.st][1],p=sPct(s);return `<div class="sring" style="width:calc(${sz}px*min(var(--fs,1),1.3));height:calc(${sz}px*min(var(--fs,1),1.3));background:conic-gradient(${c} ${p}%,rgba(255,255,255,.08) 0)"><i>${s.paused?'⏸':s.wait?'⏳':p+'%'}</i></div>`};
 const sSort=(a,b)=>(a.paused-b.paused)||((a.prio??99)-(b.prio??99))||(a.dl||'9').localeCompare(b.dl||'9')||b.st-a.st;
 /* 0.43: drei Filter, die sich kombinieren lassen – Art (Solo/Collab), Stage, Liste (Fokus, In Arbeit …) */
 const sTyp=(s,t)=>!t||(t=='collab'?(s.partners||[]).length>0:!(s.partners||[]).length);
@@ -761,17 +772,17 @@ function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  /* 0.42: Stage antippen zeigt nur deren Checkliste (vs), ändert die Stage nicht. Frühere Stages gelten als komplett abgehakt. */
  let vs=d.st;
  const ck=(x,st)=>{const on=st<d.st||!!d.checks[x.id];return `<label class="sck ${on?'done':''}"><input type="checkbox" data-c="${x.id}" ${on?'checked':''} ${st<d.st?'disabled':''}><span>${esc(x.t)}</span></label>`};
- const draw=()=>{if(vs<1||vs>7)vs=d.st;const n=sTpl(vs).length,dn=vs<d.st?n:sDone(d,vs);sheet(`<div class="row"><b style="font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mu2)">${orig?'♫ Song':'♫ Neuer Song'}</b><button class="x" id="cl">✕</button></div>
+ const draw=()=>{if(vs<1||vs>7)vs=d.st;const n=sTpl(vs).length,dn=vs<d.st?n:sDone(d,vs);sheet(`<div class="row"><b style="font-size:calc(13px*var(--fs,1));letter-spacing:1.4px;text-transform:uppercase;color:var(--mu2)">${orig?'♫ Song':'♫ Neuer Song'}</b><button class="x" id="cl">✕</button></div>
  <div class="shead">${sRing(d,54)}<div style="flex:1;min-width:0"><input id="s_t" value="${esc(d.t)}" placeholder="Songname"><small class="sub">${esc(sWith(d))}${d.label?' · '+esc(d.label):''}</small></div></div>
  <label>Stage</label><div class="sstg">${SST.map((x,i)=>{if(i==0)return '';const n=sTpl(i).length,fin=i<d.st||(i==d.st&&i<7&&n>0&&sDone(d,i)==n);return `<button data-i="${i}" class="${d.st==i?'on':''} ${fin?'dn':''}" style="${d.st==i?'background:'+x[1]+';color:#0b0b10':fin?'border-color:'+x[1]+';color:'+x[1]:''}${vs==i&&d.st!=i?';box-shadow:0 0 0 2px '+x[1]:''}">${fin?'✓ ':''}${x[0]}</button>`}).join('')}</div>
- <div class="ssec">✅ Checkliste ${SST[vs][0]}${vs<d.st?' – fertig':vs>d.st?' – kommt noch':''} <span>${dn}/${n}</span></div>${sTpl(vs).map(x=>ck(x,vs)).join('')||'<div class="sub" style="font-size:12.5px">Keine Punkte für diese Stage (über „Checklisten ✎“ anlegen).</div>'}
+ <div class="ssec">✅ Checkliste ${SST[vs][0]}${vs<d.st?' – fertig':vs>d.st?' – kommt noch':''} <span>${dn}/${n}</span></div>${sTpl(vs).map(x=>ck(x,vs)).join('')||'<div class="sub" style="font-size:calc(12.5px*var(--fs,1))">Keine Punkte für diese Stage (über „Checklisten ✎“ anlegen).</div>'}
  ${vs!=d.st?`<button class="btn g s" id="sset" style="width:100%;margin-top:8px">Song auf ${SST[vs][0]} setzen (jetzt: ${SST[d.st][0]})</button>`:''}${vs==d.st&&n&&dn==n&&d.st>0&&d.st<7?`<button class="btn" id="snext" style="width:100%;margin-top:8px">✓ Alles erledigt → weiter zu ${SST[d.st+1][0]}</button>`:''}
  <div class="ssec">🎯 Song-To-dos <span>${d.todos.filter(x=>!x.d).length} offen</span></div>
  ${d.todos.map((t,i)=>`<div class="std ${t.d?'done':''}"><input type="checkbox" data-ti="${i}" ${t.d?'checked':''}><input type="text" data-tt="${i}" value="${esc(t.t)}"><button class="x" data-tx="${i}">✕</button></div>`).join('')}
  <div class="std"><span style="width:18px"></span><input type="text" id="s_nt" placeholder="Neuer Punkt, z. B. Kick tauschen …"><button class="btn g s" id="s_add">+</button></div>
  <div class="ssec">📓 Song-Tagebuch <span>${d.log.length} Einträge</span></div>
  <div class="std"><span style="width:18px"></span><input type="text" id="s_nl" placeholder="Was ist passiert? z. B. Break neu gebaut"><button class="btn g s" id="s_addl">+</button></div>
- <div class="slog">${[...d.log].map((x,i)=>({...x,i})).reverse().map(x=>`<div><time>${fd(x.d)}</time><span>${esc(x.t)}</span><button class="x" data-lx="${x.i}">✕</button></div>`).join('')||'<div class="sub" style="font-size:12.5px">Noch nichts eingetragen. Erzähl Claude einfach, was im Song passiert ist.</div>'}</div>
+ <div class="slog">${[...d.log].map((x,i)=>({...x,i})).reverse().map(x=>`<div><time>${fd(x.d)}</time><span>${esc(x.t)}</span><button class="x" data-lx="${x.i}">✕</button></div>`).join('')||'<div class="sub" style="font-size:calc(12.5px*var(--fs,1))">Noch nichts eingetragen. Erzähl Claude einfach, was im Song passiert ist.</div>'}</div>
  <div class="sfoc"><button class="btn ${d.foc?'':'g'} s" id="s_fo">${d.foc?'🎯 Im Fokus':'◎ In den Fokus nehmen'}</button>${d.foc?`<label for="s_prio">Prio</label><input id="s_prio" type="number" min="1" placeholder="1" value="${d.prio??''}">`:''}</div>
  <div class="stog"><button class="btn g s" id="s_w" style="flex:1">${d.wait?'▶ Wieder bei mir':'⏳ Wartet auf andere'}</button><button class="btn g s" id="s_p" style="flex:1">${d.paused?'▶ Fortsetzen':'⏸ Pausieren'}</button><button class="btn g s" id="s_f" style="flex:1">${d.fav?'♥ Favorit':'♡ Favorit'}</button></div>
  <details class="sdet"><summary>Details (Collab, Label, Deadline, BPM …)</summary>
@@ -782,7 +793,7 @@ function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  <div class="g2"><div><label>Release-Datum</label><input id="s_released" type="date" value="${d.released||''}"></div><div><label>Link</label><input id="s_link" value="${esc(d.link)}"></div></div>
  <label>Referenz / Inspiration</label><input id="s_ref" value="${esc(d.ref)}">
  <label>Bemerkungen</label><textarea id="s_notes" rows="3">${esc(d.notes)}</textarea>
- <div class="ssec">Andere Stages</div>${SST.map((x,i)=>i==0||i==d.st||!sTpl(i).length?'':`<div style="margin-top:8px;color:${x[1]};font-size:12.5px;font-weight:600">${x[0]} (${sDone(d,i)}/${sTpl(i).length})</div>`+sTpl(i).map(x=>ck(x,i)).join('')).join('')}
+ <div class="ssec">Andere Stages</div>${SST.map((x,i)=>i==0||i==d.st||!sTpl(i).length?'':`<div style="margin-top:8px;color:${x[1]};font-size:calc(12.5px*var(--fs,1));font-weight:600">${x[0]} (${sDone(d,i)}/${sTpl(i).length})</div>`+sTpl(i).map(x=>ck(x,i)).join('')).join('')}
  </details>
  <div class="row" style="margin-top:16px">${orig?'<button class="btn g" id="s_del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="s_ok">Speichern</button></div>`);
  const sh=$('sh');
@@ -802,7 +813,7 @@ function songSheet(id){const S=SG(),orig=id?S.find(x=>x.id==id):null;
  $('s_ok').onclick=()=>{grab();if(!d.t){$('s_t').focus();return}if(orig)Object.assign(orig,d);else{D.next++;S.push(d)}close();render();save()};
  if(orig)$('s_del').onclick=()=>{if($('s_del').dataset.c){D.songs=S.filter(x=>x.id!=id);close();render();save()}else{$('s_del').dataset.c=1;$('s_del').textContent='Wirklich löschen?'}};
  };draw()}
-function songTplSheet(){const T=STP();const draw=()=>{sheet(`<div class="row"><b style="font-size:18px">Checklisten pro Stage</b><button class="x" id="cl">✕</button></div><p class="sub" style="font-size:12.5px">Gilt für alle Songs. Punkte ändern, löschen oder neue hinzufügen.</p>`+SST.map((x,i)=>i==0?'':`<div class="ssec" style="color:${x[1]}">${x[0]}</div>`+(T[i]||[]).map((c,j)=>`<div class="std"><input type="text" data-s="${i}" data-j="${j}" value="${esc(c.t)}"><button class="x" data-rm="${i}-${j}">✕</button></div>`).join('')+`<div class="std"><input type="text" id="nt${i}" placeholder="Neuer Punkt …"><button class="btn g s" data-ad="${i}">+</button></div>`).join('')+`<button class="btn" id="ok" style="width:100%;margin-top:14px">Fertig</button>`);
+function songTplSheet(){const T=STP();const draw=()=>{sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">Checklisten pro Stage</b><button class="x" id="cl">✕</button></div><p class="sub" style="font-size:calc(12.5px*var(--fs,1))">Gilt für alle Songs. Punkte ändern, löschen oder neue hinzufügen.</p>`+SST.map((x,i)=>i==0?'':`<div class="ssec" style="color:${x[1]}">${x[0]}</div>`+(T[i]||[]).map((c,j)=>`<div class="std"><input type="text" data-s="${i}" data-j="${j}" value="${esc(c.t)}"><button class="x" data-rm="${i}-${j}">✕</button></div>`).join('')+`<div class="std"><input type="text" id="nt${i}" placeholder="Neuer Punkt …"><button class="btn g s" data-ad="${i}">+</button></div>`).join('')+`<button class="btn" id="ok" style="width:100%;margin-top:14px">Fertig</button>`);
  const g=()=>$('sh').querySelectorAll('[data-s]').forEach(e=>T[e.dataset.s][e.dataset.j].t=e.value);
  $('sh').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{g();const[i,j]=b.dataset.rm.split('-');T[i].splice(+j,1);draw()});
  $('sh').querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{g();const i=b.dataset.ad,v=$('nt'+i).value.trim();if(v){(T[i]=T[i]||[]).push({id:i+'-n'+(D.next++),t:v});draw()}});
@@ -817,7 +828,7 @@ function songsMd(head,dd){let m=head('Songs','♫');const S=SG();
  return m}
 
 function waitSheet(id,pre){D.waits=D.waits||[];const w=id?D.waits.find(x=>x.id==id):Object.assign({id:D.next,who:'',what:'',since:T0,next:'',a:'musik',_n:1},pre||{});
- sheet(`<div class="row"><b style="font-size:18px">${id?'Warte auf …':'Neu: Warte auf …'}</b><button class="x" id="cl">✕</button></div>
+ sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${id?'Warte auf …':'Neu: Warte auf …'}</b><button class="x" id="cl">✕</button></div>
  <label>Auf wen?</label><input id="w1" value="${esc(w.who)}"><label>Worauf?</label><input id="w2" value="${esc(w.what)}">
  <div class="g2"><div><label>Seit</label><input type="date" id="w3" value="${w.since}"></div><div><label>Bereich</label><select id="w5">${areaOpts(w.a)}</select></div></div>
  <label>Nächster Schritt (optional)</label><input id="w4" value="${esc(w.next)}" placeholder="z. B. Ab 25.11. nachhaken">
@@ -864,16 +875,16 @@ function vProj(){const P=D.projects||[],cnt=k=>P.filter(p=>p.st==k).length;
  document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{D.ideas.splice(+b.dataset.id,1);render();save()});
 }
 function finishSheet(id){const p=D.projects.find(x=>x.id==id),a=AR(PA(p));let pick=p.rate||0;
- sheet(`<div class="row"><b style="font-size:18px">✓ Projekt abschließen</b><button class="x" id="cl">✕</button></div>
- <div style="font-size:15px;margin:4px 0 2px"><b>${esc(p.t)}</b></div>
+ sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">✓ Projekt abschließen</b><button class="x" id="cl">✕</button></div>
+ <div style="font-size:calc(15px*var(--fs,1));margin:4px 0 2px"><b>${esc(p.t)}</b></div>
  <label>Wie zufrieden bist du mit dem Projekt?</label><div class="rate">${RATE.map(([n,e,l])=>`<button data-rt="${n}" class="${pick==n?'on':''}"><span>${e}</span><small>${l}</small></button>`).join('')}</div>
  <label>Was nimmst du mit? (optional)</label><input id="fl" value="${esc(p.lesson||'')}" placeholder="z. B. lief super · nächstes Mal früher anfangen">
- <div style="margin-top:10px;font-size:12px;color:var(--mu)">Zählt für ${a.i} ${esc(a.n)}: Der Zufriedenheitsbalken dort berechnet sich aus allen fertigen Projekten.</div>
+ <div style="margin-top:10px;font-size:calc(12px*var(--fs,1));color:var(--mu)">Zählt für ${a.i} ${esc(a.n)}: Der Zufriedenheitsbalken dort berechnet sich aus allen fertigen Projekten.</div>
  <div class="row" style="margin-top:14px"><span></span><button class="btn" id="fok" ${pick?'':'disabled style="opacity:.4"'}>✓ Abschließen</button></div>`);
  $('cl').onclick=close;document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{pick=+b.dataset.rt;document.querySelectorAll('[data-rt]').forEach(x=>x.classList.toggle('on',x==b));$('fok').disabled=false;$('fok').style.opacity=1});
  $('fok').onclick=()=>{if(!pick)return;p.rate=pick;p.lesson=$('fl').value.trim();if(p.st!='fertig'){p.st='fertig';p.done=T0}areaRecalc(PA(p));close();render();save()}}
 function projSheet(id,showStart){D.projects=D.projects||[];const p=id?D.projects.find(x=>x.id==id):{id:D.next,t:'',sec:'ki',st:'idee',desc:'',next:'',where:'',since:T0,_n:1};
- sheet(`<div class="row"><b style="font-size:18px">${id?'Projekt':'Neues Projekt'}</b><button class="x" id="cl">✕</button></div>
+ sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${id?'Projekt':'Neues Projekt'}</b><button class="x" id="cl">✕</button></div>
  ${id?(p.st!='fertig'?`<button class="btn fin" id="pfin">✓ Projekt ist fertig</button>`:`<div class="fdone">${p.rate?remo(p.rate)+' '+RATE[p.rate-1][2]:'☆ Noch nicht bewertet'}${p.done?' · fertig seit '+fd(p.done):''}${p.lesson?'<br><small>'+esc(p.lesson)+'</small>':''}<button class="btn g s" id="pfin">${p.rate?'Bewertung ändern':'Jetzt bewerten'}</button></div>`):''}
  ${showStart?`<label>Diesen Text in einen neuen Chat mit Claude einfügen</label><textarea readonly>${esc(startText(p))}</textarea>`:''}
  <label>Name</label><input id="p1" value="${esc(p.t)}"><div class="g2"><div><label>Status</label><select id="p2">${Object.entries(PST).map(([k,v])=>`<option value="${k}" ${p.st==k?'selected':''}>${v[0]}</option>`).join('')}</select></div><div><label>Sektion</label><select id="p3">${PSEC.map(x=>`<option value="${x[0]}" ${(p.sec||'ki')==x[0]?'selected':''}>${x[1]} ${x[2]}</option>`).join('')}</select></div></div>
@@ -905,7 +916,7 @@ function todoRow(t,showArea=true){const a=AR(t.a),dd=t.d?days(t.d):null;
 function bindTodos(){document.querySelectorAll('#v [data-done]').forEach(b=>b.onclick=()=>{const t=D.todos.find(x=>x.id==+b.dataset.done);tick(t);render();save()});
  document.querySelectorAll('#v [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));bindTg($('v'))}
 function focusList(){const o=open();const due=o.filter(t=>t.d&&days(t.d)<=2).sort((a,b)=>a.d.localeCompare(b.d));const hi=o.filter(t=>t.p==1&&!due.includes(t));return[...due,...hi].slice(0,6)}
-function evRow(e){const d=P(e.d),dd=days(e.d),a=AR(e.a);return `<div class="ev"><div class="date"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></div><div style="flex:1;min-width:0;font-size:14px">${e.gig?'🎤 ':e.dl?'⏰ ':''}${evTime(e)}${esc(e.t)}<div style="margin-top:3px"><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${e.ca?'<span class="chip">Datum ca.</span>':''}</div></div><div class="cd">${dd==0?'heute':dd==1?'morgen':'in '+dd+' T.'}</div><button class="x" data-eve="${e.id}">✎</button></div>`}
+function evRow(e){const d=P(e.d),dd=days(e.d),a=AR(e.a);return `<div class="ev"><div class="date"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></div><div class="evt" style="flex:1;min-width:0;font-size:calc(14px*var(--fs,1))">${e.gig?'🎤 ':e.dl?'⏰ ':''}${evTime(e)}${esc(e.t)}<div style="margin-top:3px"><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${e.ca?'<span class="chip">Datum ca.</span>':''}</div></div><div class="evx"><div class="cd">${dd==0?'heute':dd==1?'morgen':'in '+dd+' T.'}</div><button class="x" data-eve="${e.id}">✎</button></div></div>`}
 function upcoming(n){return D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)||(a.z||'99').localeCompare(b.z||'99')).slice(0,n)}
 function bindEv(root=document){root.querySelectorAll('[data-eve]').forEach(b=>b.onclick=()=>evSheet(+b.dataset.eve))}
 
@@ -957,7 +968,7 @@ function waitCard(){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').locale
  return `<div class="card h5c" style="order:5"><h2><span><i class="ico" style="--c:var(--h-warten)">⏳</i>Warte auf …</span><span><a href="#musik" data-jump="warteauf" style="margin-right:10px">Alle ${L.length} →</a><button data-wt="0">+ Neu</button></span></h2>
  ${L.slice(0,3).map(w=>{const s=since(w.since);return `<div class="h5row ev5" data-wt="${w.id}"><div class="t"><b>${esc(w.who)}</b>${w.next?`<small>→ ${esc(w.next)}</small>`:`<small>${esc(w.what)}</small>`}</div><span class="chip" style="${s>=10?'color:var(--p1);border-color:var(--p1)':''}">${s==null?'seit ?':s==0?'seit heute':'seit '+s+' T.'}</span></div>`}).join('')||'<div class="empty">Du wartest gerade auf niemanden.</div>'}</div>`}
 function checkinLine(){const L=D.log||[];return `<button class="h5ci" id="h5ci"><i>⌁</i><span>Check-in mit Claude · ${L[0]?'zuletzt '+fdt(L[0].at):'noch keiner'}</span><em>Ansehen ›</em></button>`}
-function checkinSheet(){const L=D.log||[];sheet(`<div class="row"><b style="font-size:17px">⌁ Check-ins mit Claude</b><button class="x" id="cl">✕</button></div>
+function checkinSheet(){const L=D.log||[];sheet(`<div class="row"><b style="font-size:calc(17px*var(--fs,1))">⌁ Check-ins mit Claude</b><button class="x" id="cl">✕</button></div>
  <div style="margin-top:10px">${L.slice(0,6).map(c=>`<div class="logc"><code>${fdt(c.at)}</code>${c.items.map(i=>`<div class="li">${esc(i)}</div>`).join('')}</div>`).join('')||'<div class="empty">Noch keine Check-ins.</div>'}</div>
  <button class="btn w" id="h5rev" style="margin-top:12px;width:100%">Wochen-Check-in starten</button>`);
  $('cl').onclick=close;$('h5rev').onclick=reviewSheet}
@@ -1079,7 +1090,7 @@ function bindHab(){document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()
 function vHabits(){
  const weeks=Object.keys(D.hlog).sort().slice(-8);
  $('v').innerHTML=`<div class="card"><h2><span><i class="ico" style="--c:var(--h-todos)">▤</i>Diese Woche</span> <button id="hed">Routinen bearbeiten</button></h2>${habitWeek()}</div>
- <div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-finanzen)">↗</i>Verlauf (Wochenziel erreicht)</span></h2>${weeks.length?D.habits.map(x=>`<div class="goal"><div class="row"><span style="font-size:14px">${esc(x.t)}</span><span class="sub" style="margin:0">${weeks.map(w=>{const c=((D.hlog[w]||{})[x.id]||[]).filter(Boolean).length;return c>=x.goal?'🟣':c?'⚪':'·'}).join(' ')}</span></div></div>`).join(''):'<div class="empty">Ab nächster Woche siehst du hier deinen Verlauf.</div>'}</div>`;
+ <div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-finanzen)">↗</i>Verlauf (Wochenziel erreicht)</span></h2>${weeks.length?D.habits.map(x=>`<div class="goal"><div class="row"><span style="font-size:calc(14px*var(--fs,1))">${esc(x.t)}</span><span class="sub" style="margin:0">${weeks.map(w=>{const c=((D.hlog[w]||{})[x.id]||[]).filter(Boolean).length;return c>=x.goal?'🟣':c?'⚪':'·'}).join(' ')}</span></div></div>`).join(''):'<div class="empty">Ab nächster Woche siehst du hier deinen Verlauf.</div>'}</div>`;
  bindHab();$('hed').onclick=habitSheet;
 }
 function bindKpi(){document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>kpiSheet(b.dataset.k))}
@@ -1096,7 +1107,7 @@ function vFin(){
  <div class="bar" style="height:10px">${Object.entries(bycat).map(([c,v])=>`<span style="width:${v/base*100}%;background:${CATS[c]||'#888'}"></span>`).join('')}<span style="width:${t.j/base*100}%;background:#fff8"></span></div>
  <div class="row3"><div>Einnahmen<b>${eur(t.e)}</b></div><div>Fixkosten<b>${eur(t.a)}</b></div><div>Jahres-Abos/Mon.<b>${eur(t.j)}</b></div></div></div>
  <div class="card"><h2><span><i class="ico" style="--c:var(--h-finanzen)">◔</i>Nach Kategorie</span></h2>${Object.entries(bycat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="cat"><span class="t"><span class="dot" style="background:${CATS[c]||'#888'};color:${CATS[c]||'#888'}"></span>${esc(c)}</span><b>${eur(v)}</b></div>`).join('')}</div>
- ${raten.length?`<div class="card"><h2><span><i class="ico" style="--c:var(--h-finanzen)">⇄</i>Laufende Raten</span></h2>${raten.map(x=>`<div class="goal"><div class="row"><span style="font-size:14px">${esc(x.name)}</span><span class="sub" style="margin:0">noch ${left(x)} Mon. · ${eur(left(x)*x.b)}</span></div></div>`).join('')}</div>`:''}</div>
+ ${raten.length?`<div class="card"><h2><span><i class="ico" style="--c:var(--h-finanzen)">⇄</i>Laufende Raten</span></h2>${raten.map(x=>`<div class="goal"><div class="row"><span style="font-size:calc(14px*var(--fs,1))">${esc(x.name)}</span><span class="sub" style="margin:0">noch ${left(x)} Mon. · ${eur(left(x)*x.b)}</span></div></div>`).join('')}</div>`:''}</div>
  <div class="card"><h2><span><i class="ico" style="--c:var(--h-finanzen)">≡</i>Einträge</span> <button id="fadd">+ Neu</button></h2><div class="ftabs" style="margin-top:0">${[['monat','Monatlich'],['einnahmen','Einnahmen'],['jaehrlich','Jährlich']].map(([k,l])=>`<button data-ft="${k}" class="${ftab==k?'on':''}">${l}</button>`).join('')}</div>${body}
  <p class="sub" style="margin-top:10px">Tippe auf einen Eintrag zum Bearbeiten · Schalter = zählt mit / pausiert</p></div></div>`;
  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{ftab=b.dataset.ft;render()});
@@ -1105,7 +1116,7 @@ function vFin(){
 }
 function finSheet(id,tab=ftab,pre){const x=id?D.fin[tab].find(i=>i.id==id):null,v=x||pre||null;
  const f=(k,l,type='text')=>`<label>${l}</label><input id="f_${k}" type="${type}" ${type=='number'?'step="0.01" inputmode="decimal"':''} value="${esc(v?v[k]??'':'')}">`;
- let h=`<div class="row"><b style="font-size:18px">${x?'Bearbeiten':'Neu'} – ${tab=='monat'?'Fixkosten':tab=='einnahmen'?'Einnahme':'Jahres-Abo'}</b><button class="x" id="cl">✕</button></div>`+f('name','Name')+f('b',tab=='jaehrlich'?'Betrag pro Jahr (€)':'Betrag pro Monat (€)','number');
+ let h=`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${x?'Bearbeiten':'Neu'} – ${tab=='monat'?'Fixkosten':tab=='einnahmen'?'Einnahme':'Jahres-Abo'}</b><button class="x" id="cl">✕</button></div>`+f('name','Name')+f('b',tab=='jaehrlich'?'Betrag pro Jahr (€)':'Betrag pro Monat (€)','number');
  if(tab=='monat')h+=`<div class="g2"><div><label>Kategorie</label><select id="f_cat">${Object.keys(CATS).map(c=>`<option ${v&&v.cat==c?'selected':''}>${c}</option>`).join('')}</select></div><div>${f('tag','Abbuchung am')}</div></div>`+f('zahl','Zahlart / Anbieter')+`<label>Raten: noch wie viele Monate? (leer = läuft unbegrenzt)</label><div class="g2"><input id="f_rm" type="number" inputmode="numeric" placeholder="z. B. 24" value="${x&&x.bis&&left(x)>0?left(x):''}"><input id="f_bis" type="month" value="${x&&x.bis?x.bis:''}"></div>`;
  if(tab=='jaehrlich')h+=`<div class="g2"><div>${f('tag','Fällig am')}</div><div>${f('zahl','Zahlart')}</div></div>`;
  if(tab!='einnahmen')h+=`<label>Gekündigt / endet am (leer = läuft weiter)</label><input id="f_end" type="date" value="${esc(v&&v.end?v.end:'')}">`;
@@ -1134,8 +1145,8 @@ function vMusik(){
  $('addrel').onclick=()=>{D.releases.unshift({t:'Neuer Song',lab:'',d:T0,sp:'',bp:'',sc:'',yt:'',am:''});render();save()};
 }
 function vZiele(){
- $('v').innerHTML=`<div class="card"><h2><span><i class="ico" style="--c:var(--h-projekte)">★</i>5-Jahres-Ziel (≈ 2031)</span></h2>${D.goals.map((g,i)=>`<div class="goal"><div class="row"><span style="font-size:14px">${esc(g.t)}</span><b style="color:var(--cy)">${g.p}%</b></div><input type="range" min="0" max="100" step="5" value="${g.p}" data-g="${i}"></div>`).join('')}</div>
- <div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-leben)">↗</i>Lebensbereiche – Verlauf</span> <button id="rev2">Wochen-Check-in</button></h2>${D.reviews.length?`<p class="sub" style="margin:0 0 8px">Life Score pro Woche</p><div style="display:flex;align-items:flex-end;gap:6px;height:110px">${D.reviews.slice(-12).map(r=>`<div style="flex:1;text-align:center"><div style="height:${r.sc}px;background:linear-gradient(0deg,rgba(77,183,223,.2),var(--cy));border-radius:2px;box-shadow:0 0 12px rgba(77,183,223,.4)"></div><small class="sub" style="font-size:10px">${r.d.slice(8,10)}.${r.d.slice(5,7)}.</small></div>`).join('')}</div>`:'<div class="empty">Mach sonntags den Wochen-Check-in: jeden Bereich 1–10 bewerten, dann siehst du hier, wie sich dein Leben entwickelt.</div>'}</div>`;
+ $('v').innerHTML=`<div class="card"><h2><span><i class="ico" style="--c:var(--h-projekte)">★</i>5-Jahres-Ziel (≈ 2031)</span></h2>${D.goals.map((g,i)=>`<div class="goal"><div class="row"><span style="font-size:calc(14px*var(--fs,1))">${esc(g.t)}</span><b style="color:var(--cy)">${g.p}%</b></div><input type="range" min="0" max="100" step="5" value="${g.p}" data-g="${i}"></div>`).join('')}</div>
+ <div class="card" style="margin-top:12px"><h2><span><i class="ico" style="--c:var(--h-leben)">↗</i>Lebensbereiche – Verlauf</span> <button id="rev2">Wochen-Check-in</button></h2>${D.reviews.length?`<p class="sub" style="margin:0 0 8px">Life Score pro Woche</p><div style="display:flex;align-items:flex-end;gap:6px;height:110px">${D.reviews.slice(-12).map(r=>`<div style="flex:1;text-align:center"><div style="height:${r.sc}px;background:linear-gradient(0deg,rgba(77,183,223,.2),var(--cy));border-radius:2px;box-shadow:0 0 12px rgba(77,183,223,.4)"></div><small class="sub" style="font-size:calc(10px*var(--fs,1))">${r.d.slice(8,10)}.${r.d.slice(5,7)}.</small></div>`).join('')}</div>`:'<div class="empty">Mach sonntags den Wochen-Check-in: jeden Bereich 1–10 bewerten, dann siehst du hier, wie sich dein Leben entwickelt.</div>'}</div>`;
  document.querySelectorAll('[data-g]').forEach(r=>r.onchange=()=>{D.goals[+r.dataset.g].p=+r.value;render();save()});$('rev2').onclick=reviewSheet;
 }
 function vIdeen(){
@@ -1151,7 +1162,7 @@ const areaOpts=sel=>D.areas.map(a=>`<option value="${a.id}" ${a.id==sel?'selecte
 function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sleeping(t)),E=D.events.filter(e=>e.a==id&&days(e.d)>=0);
  const PR=[[1,'Hoch',PC(1)],[2,'Mittel',PC(2)],[3,'Niedrig',PC(3)]];
  const row=t=>{const dd=t.d?days(t.d):null,c=PR[t.p-1][2];return `<div class="atd" style="border-left-color:${c}"><button class="ck" data-done="${t.id}"></button><div class="t">${esc(t.t)}${t.d?`<small><span class="chip" style="${dd<0?'color:var(--red)':dd<=1?'color:var(--cy)':''}">${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(t.d):fd(t.d)}</span></small>`:''}</div><button class="x" data-ed="${t.id}">✎</button></div>`};
- sheet(`<div class="row"><div class="ahead"><div class="ic" style="background:${a.c}26;filter:drop-shadow(0 0 10px ${a.c}66)">${a.i}</div><div><b>${esc(a.n)}</b><small>${L.length} offen${E.length?' · '+E.length+' Termin'+(E.length>1?'e':''):''}</small></div></div><button class="x" id="cl" style="font-size:20px">✕</button></div>
+ sheet(`<div class="row"><div class="ahead"><div class="ic" style="background:${a.c}26;filter:drop-shadow(0 0 10px ${a.c}66)">${a.i}</div><div><b>${esc(a.n)}</b><small>${L.length} offen${E.length?' · '+E.length+' Termin'+(E.length>1?'e':''):''}</small></div></div><button class="x" id="cl" style="font-size:calc(20px*var(--fs,1))">✕</button></div>
  <label style="margin-top:14px">Wie zufrieden bist du gerade mit diesem Bereich?</label>
  <div class="seg">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-sc="${n}" style="${n==a.s?`background:${a.c};color:#03080c;font-weight:600;box-shadow:0 0 12px ${a.c}`:''}">${n}</button>`).join('')}</div>
  ${PR.map(([p,l,c])=>{const G=L.filter(t=>t.p==p).sort((x,y)=>(x.d||'9').localeCompare(y.d||'9'));return G.length?`<div class="agrp"><h4><span class="dot" style="background:${c};color:${c}"></span>${l} · ${G.length}</h4>${G.map(row).join('')}</div>`:''}).join('')||'<div class="empty" style="margin-top:14px">Keine offenen To-dos – läuft. ✨</div>'}
@@ -1165,17 +1176,17 @@ function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sle
  document.querySelectorAll('#sh [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));bindEv($('sh'));
 }
 function todoSheet(id,pre){const t=id?D.todos.find(x=>x.id==id):Object.assign({id:D.next,t:'',a:'musik',p:2,d:'',done:false,_n:1},pre||{});
- sheet(`<div class="row"><b style="font-size:18px">${id?'To-do bearbeiten':'Neues To-do'}</b><button class="x" id="cl">✕</button></div>
+ sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${id?'To-do bearbeiten':'Neues To-do'}</b><button class="x" id="cl">✕</button></div>
  <label>Was?</label><input id="tt" value="${esc(t.t)}"><div class="g2"><div><label>Bereich</label><select id="ta">${areaOpts(t.a)}</select></div><div><label>Priorität</label><select id="tp">${[[1,'Hoch'],[2,'Mittel'],[3,'Niedrig']].map(([v,l])=>`<option value="${v}" ${t.p==v?'selected':''}>${l}</option>`).join('')}</select></div></div>
  <div class="g2"><div><label>Fällig am (optional)</label><input type="date" id="td" value="${t.d}"></div><div><label>Wiederholen</label><select id="tr"><option value="">Nie</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${t.rep==k?'selected':''}>${v[0]}</option>`).join('')}</select></div></div>
  <label>Gruppe (optional, z. B. Mentoring)</label><input id="tgi" list="tgl" value="${esc(t.g||'')}" placeholder="Leer = einzelner Punkt"><datalist id="tgl">${[...new Set(D.todos.filter(x=>x.g).map(x=>x.g))].sort().map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
- <div style="margin-top:8px;font-size:12px;color:var(--mu)">↻ Wiederkehrende To-dos springen beim Abhaken automatisch weiter und tauchen 3 Tage vor dem Termin wieder auf.</div>
+ <div style="margin-top:8px;font-size:calc(12px*var(--fs,1));color:var(--mu)">↻ Wiederkehrende To-dos springen beim Abhaken automatisch weiter und tauchen 3 Tage vor dem Termin wieder auf.</div>
  <div class="row" style="margin-top:12px">${id?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
  $('cl').onclick=()=>{close();render()};$('ok').onclick=()=>{t.t=$('tt').value.trim();if(!t.t)return;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;{const g=$('tgi').value.trim();if(g)t.g=g;else delete t.g}if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(t);mcAfter('todo')}close();render();save()};
  if(id)$('del').onclick=()=>{D.todos=D.todos.filter(x=>x.id!=id);close();render();save()};
 }
 function evSheet(id,pre){const e=id?D.events.find(x=>x.id==id):Object.assign({id:D.next,t:'',d:T0,a:'musik',_n:1},pre||{});
- sheet(`<div class="row"><b style="font-size:18px">${id?'Termin bearbeiten':'Neuer Termin'}</b><button class="x" id="cl">✕</button></div>
+ sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${id?'Termin bearbeiten':'Neuer Termin'}</b><button class="x" id="cl">✕</button></div>
  <label>Was?</label><input id="et" value="${esc(e.t)}" placeholder="z. B. Session mit Mark, Gig in Leipzig …"><div class="g2"><div><label>Datum</label><input type="date" id="ed" value="${e.d}"></div><div><label>Uhrzeit (optional)</label><input type="time" id="ez" value="${esc(e.z||'')}"></div></div>
  <div class="g2"><div><label>Bis (mehrtägig, optional)</label><input type="date" id="ee" value="${esc(e.e||'')}" min="${e.d}"></div><div><label>Bereich</label><select id="ea">${areaOpts(e.a)}</select></div></div>
  <label>Art</label><select id="ek"><option value="">Termin</option><option value="gig" ${e.gig?'selected':''}>🎤 Gig</option><option value="dl" ${e.dl?'selected':''}>⏰ Deadline</option></select>
@@ -1183,24 +1194,24 @@ function evSheet(id,pre){const e=id?D.events.find(x=>x.id==id):Object.assign({id
  $('ed').oninput=()=>{$('ee').min=$('ed').value};$('cl').onclick=close;$('ok').onclick=()=>{e.t=$('et').value.trim();if(!e.t)return;if($('ee').value&&$('ee').value<$('ed').value){$('ee').focus();$('ee').style.borderColor='var(--red)';return}e.d=$('ed').value||T0;e.a=$('ea').value;const z=$('ez').value,ee=$('ee').value;if(z)e.z=z;else delete e.z;if(ee&&ee>e.d)e.e=ee;else delete e.e;const k=$('ek').value;e.gig=k=='gig';e.dl=k=='dl';if(e._n){delete e._n;D.next++;D.events.push(e);mcAfter('cal')}close();render();save()};
  if(id)$('del').onclick=()=>{D.events=D.events.filter(x=>x.id!=id);close();render();save()};
 }
-function excSheet(){sheet(`<div class="row"><b style="font-size:18px">Schicht-Ausnahme</b><button class="x" id="cl">✕</button></div>
+function excSheet(){sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">Schicht-Ausnahme</b><button class="x" id="cl">✕</button></div>
  <div class="g2"><div><label>Von</label><input type="date" id="x1" value="${T0}"></div><div><label>Bis</label><input type="date" id="x2" value="${T0}"></div></div>
  <label>Was?</label><select id="xt"><option value="urlaub">Urlaub / frei</option><option value="früh">Frühschicht</option><option value="spät">Spätschicht</option><option value="tag">Tagschicht 9–17</option></select>
  <label>Oder: Rhythmus neu setzen – diese Woche ist eine …</label><select id="xb"><option value="">(nicht ändern)</option><option value="früh">Frühschicht-Woche</option><option value="spät">Spätschicht-Woche</option></select>
  <button class="btn" id="ok" style="width:100%;margin-top:16px">Speichern</button>`);
  $('cl').onclick=close;$('ok').onclick=()=>{const a=P($('x1').value||T0),b=P($('x2').value||T0);for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))D.shifts.exc[iso(d)]=$('xt').value;
   if($('xb').value){D.shifts.base=WK;D.shifts.baseType=$('xb').value}close();render();save()}}
-function habitSheet(){sheet(`<div class="row"><b style="font-size:18px">Routinen bearbeiten</b><button class="x" id="cl">✕</button></div><p class="sub">Name und Wochenziel (wie oft pro Woche).</p>
+function habitSheet(){sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">Routinen bearbeiten</b><button class="x" id="cl">✕</button></div><p class="sub">Name und Wochenziel (wie oft pro Woche).</p>
  ${D.habits.map((x,i)=>`<div class="row" style="margin-top:8px"><input data-hn="${i}" value="${esc(x.t)}"><input data-hg="${i}" type="number" min="1" max="7" value="${x.goal}" style="width:70px"><button class="x" data-hr="${i}">✕</button></div>`).join('')}
  <div class="row" style="margin-top:8px"><input id="nh" placeholder="Neue Routine, z. B. 🎧 Referenztrack analysieren"><button class="btn g" id="nhb">+</button></div><button class="btn" id="ok" style="width:100%;margin-top:16px">Fertig</button>`);
  const g=()=>document.querySelectorAll('[data-hn]').forEach(e=>{const i=+e.dataset.hn;D.habits[i].t=e.value;D.habits[i].goal=+document.querySelector(`[data-hg="${i}"]`).value||1});
  document.querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>{g();D.habits.splice(+b.dataset.hr,1);habitSheet()});
  $('nhb').onclick=()=>{g();const v=$('nh').value.trim();if(v){D.habits.push({id:'h'+D.next++,t:v,goal:3});habitSheet()}};
  $('cl').onclick=$('ok').onclick=()=>{g();close();render();save()}}
-function kpiSheet(id){const k=D.kpis.find(x=>x.id==id);sheet(`<div class="row"><b style="font-size:18px">${esc(k.l)}</b><button class="x" id="cl">✕</button></div>
+function kpiSheet(id){const k=D.kpis.find(x=>x.id==id);sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${esc(k.l)}</b><button class="x" id="cl">✕</button></div>
  <label>Wert</label><input id="kv" value="${esc(k.v)}"><label>Stand / Info</label><input id="ks" value="Stand ${fd(T0)}"><button class="btn" id="ok" style="width:100%;margin-top:16px">Speichern</button>`);
  $('cl').onclick=close;$('ok').onclick=()=>{k.v=$('kv').value;k.s=$('ks').value;close();render();save()}}
-function reviewSheet(){sheet(`<div class="row"><b style="font-size:18px">Wochen-Check-in</b><button class="x" id="cl">✕</button></div><p class="sub">Wie zufrieden bist du gerade mit jedem Bereich? 1 = gar nicht, 10 = perfekt. Ehrlich, nicht schön.</p>
+function reviewSheet(){sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">Wochen-Check-in</b><button class="x" id="cl">✕</button></div><p class="sub">Wie zufrieden bist du gerade mit jedem Bereich? 1 = gar nicht, 10 = perfekt. Ehrlich, nicht schön.</p>
  ${D.areas.map((a,i)=>`<label>${a.i} ${esc(a.n)} <b id="rv${i}" style="color:${a.c}">${a.s}</b></label><input type="range" min="1" max="10" value="${a.s}" data-rv="${i}">`).join('')}
  <label>Was lief diese Woche gut, was nicht? (optional)</label><textarea id="rn"></textarea>
  <button class="btn" id="ok" style="width:100%;margin-top:16px">Check-in speichern</button>`);
