@@ -139,7 +139,7 @@
   })();
   function redirectLogin(silent) {
     const st = Math.random().toString(36).slice(2) + Date.now().toString(36); LS.set('ost', st);
-    LS.set('ohash', /^#[a-z]+$/.test(location.hash) ? location.hash : '');
+    LS.set('ohash', /^#[a-z]+(\/[a-z0-9_-]+)*$/.test(location.hash) ? location.hash : '');
     const p = new URLSearchParams({ client_id: CFG.clientId, redirect_uri: RURI, response_type: 'token', scope: CFG.scopes, include_granted_scopes: 'true', state: st });
     const em = LS.get('email', ''); if (em) p.set('login_hint', em);
     if (silent) p.set('prompt', 'none'); else if (!em) p.set('prompt', 'consent');
@@ -229,6 +229,45 @@
     }
     LS.set('ids', m);
     return m;
+  }
+
+  /* ---------- Programme › Kanal-Zentrale: Ordner „Life OS/Kanal-Zentrale“ im Vault ----------
+     kz.json (Kanäle, Videos, Ideen, Zahlen, Claudes Rückmeldungen) schreibt Claude, die App liest sie nur.
+     Kevins Klicks stehen in life-os.json unter kz.stand. Videos und Bilder liegen als Dateien im selben Ordner. */
+  let kzData = LS.get('kz', null);
+  const kzMem = {};
+  async function kzDir(m) {
+    let dir = LS.get('kzdir', null);
+    if (!dir) {
+      const d = await find(`name='Kanal-Zentrale' and mimeType='application/vnd.google-apps.folder' and '${m.folder}' in parents and trashed=false`);
+      if (!d.length) return null;
+      dir = d[0].id; LS.set('kzdir', dir);
+    }
+    return dir;
+  }
+  const kzForget = () => { LS.del('kzdir'); LS.del('kzfid') };
+  async function kzPull(m) {
+    const dir = await kzDir(m); if (!dir) return false;
+    let id = LS.get('kzfid', null);
+    if (!id) { const f = await find(`name='kz.json' and '${dir}' in parents and trashed=false`); if (!f.length) return false; id = f[0].id; LS.set('kzfid', id) }
+    let me; try { me = await meta(id) } catch (e) { if (e.status === 404) kzForget(); throw e }
+    if (me.trashed) { kzForget(); return false }
+    if (kzData && me.modifiedTime === LS.get('kzmod', null)) return false;
+    const d = JSON.parse(await download(id));
+    if (!d || typeof d !== 'object') return false;
+    kzData = d; LS.set('kz', d); LS.set('kzmod', me.modifiedTime);
+    return true;
+  }
+  function kzFile(name) {
+    if (kzMem[name]) return kzMem[name];
+    return kzMem[name] = (async () => {
+      const dir = await kzDir(await ids());
+      if (!dir) throw new Error('Ordner Kanal-Zentrale fehlt im Vault');
+      const f = await find(`name='${esc(name)}' and '${dir}' in parents and trashed=false`);
+      if (!f.length) throw new Error('Datei fehlt im Vault: ' + name);
+      const r = await api(DA + '/' + f[0].id + '?alt=media');
+      return URL.createObjectURL(await r.blob());
+    })().catch(e => { delete kzMem[name]; if (e.status === 404) kzForget(); throw e });
   }
 
   /* ---------- Notizen für Obsidian ---------- */
@@ -628,6 +667,7 @@
         try { ch = (await cloudInbox(m)) > 0 || ch } catch (e) { console.warn('Cloud-Eingang', e) }
         try { ch = (await cloudTicks(m)) > 0 || ch } catch (e) { console.warn('Abhaken', e) }
         try { ch = (await cloudMailCheck(m)) > 0 || ch } catch (e) { console.warn('Mail-Check', e) }
+        try { ch = (await kzPull(m)) || ch } catch (e) { console.warn('Kanal-Zentrale', e) }
         // Abos/Kündigungen erst NACH dem Zusammenführen eintragen (frischer Stand → keine doppelten Einträge von zwei Geräten)
         try { if (!pending && LOS.hooks && LOS.hooks.mcAuto && !(LOS.hooks.busy && LOS.hooks.busy())) ch = (LOS.hooks.mcAuto() > 0) || ch } catch (e) { console.warn('Mail-Check Automatik', e) }
         try { ch = (await pullMails(opts.mails)) || ch } catch (e) { console.warn('Gmail', e) }
@@ -703,6 +743,6 @@
     cfg: CFG, data: LS.get('data', null), hooks: null, started: false,
     changed, sync, login, trySilent, logout, badge, panel, gmailMarkRead, queueRead, setStatus,
     mailHub, gmailThread, mailTexts, mailCache: () => { if (!mhMem) { const h = LS.get('mhub', null); if (h && h.ver === 3) mhMem = h } return mhMem }, gmailOpenRead, _parseMailNote: parseMailNote,
-    _merge3: merge3, _eq: eq, hasTok
+    _merge3: merge3, _eq: eq, hasTok, kzFile, kz: () => kzData
   };
 })();

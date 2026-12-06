@@ -521,6 +521,62 @@ i.td{background:none!important;border:1.5px solid var(--h-todos)}
 .fsbig .sstg{grid-template-columns:repeat(auto-fit,minmax(calc(74px*var(--fs,1)),1fr))}
 .fsbig .fi{flex-wrap:wrap;justify-content:flex-end}.fsbig .fi .n{flex:1 1 calc(80px + 160px*(var(--fs,1) - 1))}.fsbig .fi .n b{white-space:normal}   /* Finanz-Zeile: Betrag, Laufzeit und Schalter rutschen bei Platzmangel darunter */
 .fsbig .srow{flex-wrap:wrap}.fsbig .srow .t{flex:1 1 calc(70px + 130px*(var(--fs,1) - 1))}   /* Song-Zeile: Datum rutscht bei Platzmangel darunter */
+/* ---------- Programme / Kanal-Zentrale (0.46) ---------- */
+.ssub{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 15px;padding-left:8px;border-left:1px solid var(--line)}
+.ssub>b{font-size:calc(9.5px*var(--fs,1));font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--mu);padding:10px 10px 4px}
+.snav .ssub a{padding:7px 10px;gap:9px;font-size:calc(13px*var(--fs,1))}.snav .ssub a.on:before{display:none}
+.snav .ssub a i,.kzmenu a i{width:auto;min-width:20px;height:auto;font-style:normal;font-family:var(--mono);font-size:calc(10px*var(--fs,1));color:var(--mu)}
+.snav .ssub a span:not(.dot){flex:1;min-width:0;line-height:1.25;white-space:normal}.snav .ssub a em{margin-left:0;flex:none}
+.ssub .dot,.kzmenu .dot{margin-left:auto;flex:none;width:7px;height:7px;border-radius:50%;background:var(--yel)}.ssub .dot.an,.kzmenu .dot.an{background:var(--ok)}
+.kzbar{display:none;gap:8px;margin:0 0 12px}.kzbar #kzmb{flex:1;display:flex;justify-content:space-between;gap:10px;min-width:0}.kzbar #kzmb span:first-child{overflow:hidden;text-overflow:ellipsis}.kzbar #kzmb span+span{color:var(--mu2);font-weight:500}.kzbar a{text-decoration:none}
+@media(max-width:900px){.kzbar{display:flex}}
+.kzmenu{display:flex;flex-direction:column;gap:2px;margin-top:6px}.kzmenu>b{font-size:calc(10px*var(--fs,1));font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--mu);margin:14px 10px 4px}
+.kzmenu a{display:flex;align-items:center;gap:10px;padding:12px 10px;border-radius:10px;color:var(--tx);text-decoration:none;font-family:var(--sans);font-size:calc(15px*var(--fs,1));font-weight:500;letter-spacing:0;text-transform:none}.kzmenu a span:not(.dot){flex:1;min-width:0}.kzmenu a.on{background:var(--item);font-weight:700}
+.kzmenu a em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:calc(11px*var(--fs,1));color:var(--mu)}
+.kzhint{margin:0 2px 12px}
+.card.kzd{padding:0;margin-bottom:10px}.card.kzd.dim{opacity:.6}
+.kzd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:15px 16px;flex-wrap:wrap}.kzd>summary::-webkit-details-marker{display:none}
+.kzd>summary:before{content:"▸";color:var(--mu);transition:transform .15s}.kzd[open]>summary:before{transform:rotate(90deg)}
+.kzd>summary h3{font-size:calc(15px*var(--fs,1));font-weight:700;flex:1 1 calc(120px*var(--fs,1));min-width:0}.kzd>summary small{color:var(--mu2);font-size:calc(12px*var(--fs,1));white-space:nowrap}.kzd>summary .chip{margin:0}
+.kzin{padding:2px 16px 16px;display:flex;flex-direction:column;gap:11px;line-height:1.5}
+.kzin.kzpost{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:700px){.kzin.kzpost{grid-template-columns:minmax(0,1fr)}.kzfilm{max-width:260px;margin:0 auto;width:100%}}
+.kzblock{display:flex;flex-direction:column;gap:11px;min-width:0}
+.kzfilm video,.kzph{width:100%;aspect-ratio:9/16;border-radius:12px;background:#000 center/cover no-repeat;display:block}
+.kzph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);padding:12px;text-align:center}
+.kzfilm small{display:block;color:var(--mu2);font-size:calc(11.5px*var(--fs,1));margin-top:6px;text-align:center}.kzph small{color:#fff;margin:0}
+.kzlab{font-size:calc(10.5px*var(--fs,1));font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--mu);display:block}
+.kzfest{border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 8%,transparent);border-radius:10px;padding:11px 13px;display:flex;flex-direction:column;gap:4px;font-size:calc(13px*var(--fs,1))}
+.kzfest strong{font-size:calc(14px*var(--fs,1))}.kzfest span{color:var(--mu2)}.kzfest a,.kzv a{color:var(--cy)}
+.kzfest.warn{border-color:color-mix(in srgb,var(--yel) 50%,var(--line));background:color-mix(in srgb,var(--yel) 8%,transparent)}
+.kzcap{white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(13.5px*var(--fs,1));line-height:1.5;background:var(--item);border-radius:10px;padding:12px;color:var(--mu2)}
+.kzrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.kzrow a.btn{text-decoration:none}
+.kzteil{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.kzblock>.kzteil:first-child{border-top:0;padding-top:0}
+textarea.kzlang{height:calc(240px*var(--fs,1));line-height:1.45;font-size:calc(14px*var(--fs,1))}
+.kzzeit{font-size:calc(20px*var(--fs,1));font-weight:700}
+.kzwahl{display:flex;flex-direction:column;gap:6px}.kzwahl label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:calc(14px*var(--fs,1));cursor:pointer}
+.kzwahl input[type=radio]{width:auto;accent-color:var(--cy);padding:0}.kzwahl input[type=datetime-local]{width:auto;flex:0 1 calc(230px*var(--fs,1));min-width:0;padding:8px 10px}
+.kzmsg{font-size:calc(12.5px*var(--fs,1));color:var(--red)}.kzmsg:empty{display:none}
+.btn.kzgo{background:var(--ok);color:#04140a}
+.chip.kz-entwurf,.chip.kz-tipp,.chip.kz-wartet{color:var(--yel);border-color:color-mix(in srgb,var(--yel) 45%,var(--line))}
+.chip.kz-aendern,.chip.kz-fehlt{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.chip.kz-zugesagt,.chip.kz-eingeplant,.chip.kz-start,.chip.kz-laeuft{color:var(--cy);border-color:color-mix(in srgb,var(--cy) 45%,var(--line))}
+.chip.kz-gepostet,.chip.kz-an,.chip.kz-fertig{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.kzgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(230px*var(--fs,1))),1fr));gap:12px}
+.card.kzk{display:flex;flex-direction:column;gap:10px;align-items:flex-start;text-decoration:none;color:inherit;cursor:pointer}.card.kzk.aus{cursor:default;opacity:.6}
+.kzkopf{display:flex;flex-wrap:wrap;gap:12px;align-items:center;width:100%;min-width:0}.kzkopf strong{overflow-wrap:anywhere}.kzkopf>div{flex:1;min-width:0}
+.kzkopf img,.kzav{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:var(--item);border:1px solid var(--line)}
+.kzav{display:grid;place-items:center;font-size:calc(18px*var(--fs,1));color:var(--mu2)}.kzav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kzkopf strong{display:block;font-size:calc(15px*var(--fs,1))}.kzkopf span:not(.chip):not(.kzav){display:block;color:var(--mu2);font-size:calc(12.5px*var(--fs,1));overflow-wrap:anywhere}.kzkopf .chip{margin-left:6px;vertical-align:middle}
+.kztip{color:var(--yel);font-size:calc(12.5px*var(--fs,1))}
+.kzhook{font-family:var(--serif);font-style:italic;font-size:calc(19px*var(--fs,1));line-height:1.3}
+.kzul{padding-left:18px;display:flex;flex-direction:column;gap:3px;font-size:calc(13.5px*var(--fs,1))}
+.kzdl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:calc(13px*var(--fs,1))}.kzdl dt{color:var(--mu)}.kzdl dd{overflow-wrap:anywhere}
+.kzwrap{overflow-x:auto}.kztab{width:100%;border-collapse:collapse;font-size:calc(13px*var(--fs,1))}
+.kztab th{text-align:left;color:var(--mu);font-weight:600;font-size:calc(11px*var(--fs,1));padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}.kztab td{padding:9px 10px;border-bottom:1px solid var(--line)}.kztab tr:last-child td{border-bottom:0}
+.kztab .ok,.kzv .ok{color:var(--ok)}.kztab .err,.kzv .err{color:var(--red)}.kztab .mu,.kzv .mu{color:var(--mu)}
+.kzv{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.kzv:last-child{border-bottom:0}.kzv b{flex:1 1 calc(150px*var(--fs,1));font-weight:600}.kzv span{color:var(--mu2);font-size:calc(13px*var(--fs,1))}
+@media(max-width:900px){.tabbar.t8{gap:0;padding-left:2px;padding-right:2px}.tabbar.t8 a span{font-size:min(calc(9px*var(--fs,1)),2.1vw);letter-spacing:-.2px}}
 </style></head><body>
 <canvas id="stars"></canvas><div class="floor"></div>
 <div class="wrap" id="root"></div>
@@ -529,12 +585,12 @@ i.td{background:none!important;border:1.5px solid var(--h-todos)}
 <p>Melde dich mit deinem Google-Konto an. Danach holt die App alles aus deinem Kevin-Vault und hält es dort aktuell.</p>
 <button id="gbtn">Mit Google verbinden</button><small id="gmsg"></small></div></div>
 <script src="config.js?v=32"></script>
-<script src="sync.js?v=35"></script>
+<script src="sync.js?v=36"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=45";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=46";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';

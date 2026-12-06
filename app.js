@@ -29,7 +29,9 @@ const sleeping=t=>t.rep&&t.d&&days(t.d)>3;
 function tick(t){if(t.rep&&!t.done){t.d=nextDate(t.rep);t.last=T0;return true}t.done=!t.done;if(t.done)t.at=T0;return false}
 const open=()=>D.todos.filter(t=>!t.done&&!sleeping(t));
 const score=()=>Math.round(D.areas.reduce((s,a)=>s+a.s,0)/D.areas.length*10);
-let view=(location.hash||'#start').slice(1);
+let view='start',route=[];   // „#programme/kz/freigabe“ → view 'programme', route ['kz','freigabe']
+function setView(h){const p=String(h||'start').split('/');view=p[0]||'start';route=p.slice(1)}
+setView((location.hash||'#start').slice(1));
 
 /* ---------- Finanzen ---------- */
 const CATS={"Wohnen":"#7aa7ff","Musik":"#b98cff","Mobilität":"#5ef2c9","Abos":"#ffb36b","Handy & Internet":"#4fd1e8","Lebensmittel":"#ffe36b","Versicherungen":"#ff8fb0","Sonstiges":"#a59cc4"};
@@ -44,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.45 (04.12. Schriftgröße pro Gerät: Design → Schriftgröße, A− / A+)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.46 (06.12. Neu: Programme → Kanal-Zentrale)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -55,8 +57,9 @@ const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"
  cloud:'<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 00.5-8 6 6 0 00-11.5 1.5A3.3 3.3 0 007 18z"/></svg>',
  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
  mails:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>',
- bolt:'<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>'};
-const PAGE={todos:['To-dos','Alles Offene nach Priorität – abhaken, bearbeiten, neu eintragen.'],kalender:['Kalender','Termine, Gigs und deine Schichten im Überblick.'],finanzen:['Finanzen','Was reinkommt, was rausgeht – und was im Monat bleibt.'],musik:['Musik','Tingeltangel: Zahlen, Releases und alles rund ums Studio.'],projekte:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.'],mails:['Mails','Alle deine Gmail-Konten an einem Ort.'],ideen:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.']};
+ bolt:'<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+ programme:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 10l3 2.5L7 15M13 15h4"/></svg>'};
+const PAGE={todos:['To-dos','Alles Offene nach Priorität – abhaken, bearbeiten, neu eintragen.'],kalender:['Kalender','Termine, Gigs und deine Schichten im Überblick.'],finanzen:['Finanzen','Was reinkommt, was rausgeht – und was im Monat bleibt.'],musik:['Musik','Tingeltangel: Zahlen, Releases und alles rund ums Studio.'],projekte:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.'],mails:['Mails','Alle deine Gmail-Konten an einem Ort.'],ideen:['Projekte & Ideen','Alles, was wir bauen wollen oder schon bauen.'],programme:['Programme','Kleine Werkzeuge direkt im Life OS. Das erste: deine Kanal-Zentrale.']};
 /* Einmalige Bereinigungen (Kevin-Wünsche). Läuft vor jedem Zeichnen, jede nur einmal. */
 function migrate(){const M=D.mig=D.mig||[];let ch=false;
  if(!M.includes('oma-weg')){D.todos=D.todos.filter(t=>!/zeit für oma und eltern/i.test(t.t||''));M.push('oma-weg');ch=true}   // 02.12.2026: braucht er nirgends
@@ -67,16 +70,17 @@ function render(){migrate();SG().forEach(x=>{if(x.st==0){x.st=1;if(x.checks){del
  const h=new Date().getHours(),gr=h<5?'Gute Nacht':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Gute Nacht';
  const st=shift(T0),S=SH[st]||SH.frei,tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
  const nx=D.events.filter(e=>days(e.d)>=0&&e.gig).sort((a,b)=>a.d.localeCompare(b.d))[0];
- const views=[['start','Home'],['todos','To-dos'],['kalender','Kalender'],['finanzen','Finanzen'],['musik','Musik'],['mails','Mails'],['projekte','Projekte']];
- if(!views.some(v=>v[0]==view)&&view!='ideen')view='start';
+ const views=[['start','Home'],['todos','To-dos'],['kalender','Kalender'],['finanzen','Finanzen'],['musik','Musik'],['mails','Mails'],['projekte','Projekte'],['programme','Programme']];
+ if(!views.some(v=>v[0]==view)&&view!='ideen'){view='start';route=[]}
+ const pg=view=='programme'?prPage():PAGE[view];
  const o=open(),hi=o.filter(x=>x.p==1).length,cur=view=='ideen'?'projekte':view,psearch=(view=='projekte'||view=='ideen');
- const cnt={todos:o.length,projekte:(D.projects||[]).filter(p=>p.st=='läuft').length,kalender:D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7).length,mails:mailUnread()};
+ const cnt={todos:o.length,projekte:(D.projects||[]).filter(p=>p.st=='läuft').length,kalender:D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7).length,mails:mailUnread(),programme:kzOffen()};
  const gigName=nx?esc(nx.t.split(/[,–(]/)[0].trim()):'';
  const hero=view=='start'?`<section class="h5hd"><div class="hlab">${WDL[TODAY.getDay()]}, ${pad(TODAY.getDate())}.${pad(TODAY.getMonth()+1)}. · ${S[0]}${S[2]&&S[2]!='frei'?' · '+S[2]:''}</div>
   <h1>${gr}, Kevin.</h1><div class="hint" id="qh"></div></section>`
-  :`<section class="phead"><h1>${PAGE[view][0]}</h1><p>${PAGE[view][1]}</p>${psearch?'':'<div class="hint" id="qh"></div>'}</section>`;
+  :`<section class="phead"><h1>${pg[0]}</h1><p>${pg[1]}</p>${psearch?'':'<div class="hint" id="qh"></div>'}</section>`;
  $('root').innerHTML=`<aside class="side"><a class="brand" href="#start"><b>LIFE</b> OS<small>Kevin · Tingeltangel</small></a>
- <nav class="snav">${views.map(v=>`<a href="#${v[0]}" class="${cur==v[0]?'on':''}"><i>${IC[v[0]]}</i>${v[1]}${cnt[v[0]]?`<em>${cnt[v[0]]}</em>`:''}</a>`).join('')}</nav>
+ <nav class="snav">${views.map(v=>`<a href="#${v[0]}" class="${cur==v[0]?'on':''}"><i>${IC[v[0]]}</i>${v[1]}${cnt[v[0]]?`<em>${cnt[v[0]]}</em>`:''}</a>${v[0]=='programme'&&view=='programme'?prSide():''}`).join('')}</nav>
  <div class="sdiv"></div>
  <nav class="snav"><a href="javascript:void 0" id="sdsg"><i>${IC.design}</i>Design</a><a href="javascript:void 0" id="scld"><i>${IC.cloud}</i>Vault &amp; Sync</a></nav>
  <div class="scard ${S[1]}" id="sshift"><b><i>${IC.bolt}</i>${esc(S[0])}</b><span><em>Heute</em> · ${esc(S[2])}</span><small>Morgen: ${esc(ST[0])} ›</small></div></aside>
@@ -86,12 +90,12 @@ function render(){migrate();SG().forEach(x=>{if(x.st==0){x.st=1;if(x.checks){del
  ${nx?`<a class="gpill" href="#kalender" title="${esc(nx.t)}"><i></i><span>${gigName}</span><em>${days(nx.d)} T.</em></a>`:''}
  <button class="sync" id="cld">${LOS.badge()}</button><button class="ava" id="dsg" title="Design & Farben">KE</button></header>
  ${hero}<div id="v" class="mt"></div><div class="ver">Life OS · Version ${APPV}</div></div>
- <nav class="tabbar">${views.map(v=>`<a href="#${v[0]}" class="${cur==v[0]?'on':''}"><i>${IC[v[0]]}</i><span>${v[1]}</span></a>`).join('')}</nav>`;
+ <nav class="tabbar t8">${views.map(v=>`<a href="#${v[0]}" class="${cur==v[0]?'on':''}"><i>${IC[v[0]]}</i><span>${v[1]}</span></a>`).join('')}</nav>`;
  $('dsg').onclick=designSheet;$('sdsg').onclick=designSheet;$('cld').onclick=()=>LOS.panel();$('scld').onclick=()=>LOS.panel();$('sshift').onclick=()=>{location.hash='#kalender'};
  if($('hrev'))$('hrev').onclick=reviewSheet;if($('hcap'))$('hcap').onclick=()=>{$('qi').focus()};
  if($('qi')){$('qb').onclick=quick;$('qi').onkeydown=e=>{if(e.key=='Enter')quick();if(e.key=='Escape')e.target.blur()}}
  if($('pq')){$('pq').oninput=e=>{pq=e.target.value;projSug()};$('pq').onfocus=projSug;$('pq').onblur=()=>setTimeout(()=>{const bx=$('psug');if(bx)bx.style.display='none'},150);$('pq').onkeydown=e=>{if(e.key=='Escape'){pq='';e.target.value='';projSug();e.target.blur()}}}
- ({start:vStart,todos:vTodos,kalender:vCal,finanzen:vFin,musik:vMusik,mails:vMails,projekte:vProj,ideen:vProj})[view]();
+ ({start:vStart,todos:vTodos,kalender:vCal,finanzen:vFin,musik:vMusik,mails:vMails,projekte:vProj,ideen:vProj,programme:vProg})[view]();
 }
 addEventListener('keydown',e=>{if($('ov').classList.contains('on'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='k'){const f=$('qi')||$('pq');if(f){e.preventDefault();f.focus();f.select()}}});
 /* Sprung-Links (data-jump="id"): Reiter wechseln und direkt zur Karte scrollen (Kevin 02.12.: „Alle anzeigen“ bei Warte auf → gleich dort landen) */
@@ -99,7 +103,7 @@ let jumpTo=null;document.addEventListener('click',e=>{const j=e.target.closest&&
 function doJump(){const id=jumpTo;jumpTo=null;const el=id&&$(id);if(!el){window.scrollTo(0,0);return}
  window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-12));const tb=document.querySelector('.top'),tbb=tb?tb.getBoundingClientRect().bottom:0,et=el.getBoundingClientRect().top;if(tbb>0&&tbb+12>et)window.scrollBy(0,et-tbb-12);   // nur wenn die Kopfleiste oben stehen bleibt
  el.classList.remove('jumped');void el.offsetWidth;el.classList.add('jumped')}
-window.onhashchange=()=>{view=(location.hash||'#start').slice(1);render();doJump()};
+window.onhashchange=()=>{setView((location.hash||'#start').slice(1));render();doJump()};
 
 
 /* ---------- Mails: alle Gmail-Konten ---------- */
@@ -1234,10 +1238,198 @@ async function quick(){const t=$('qi').value.trim();if(!t)return;$('qb').disable
  const {where,a,dt}=capture(t,capArea);
  capArea=null;render();$('qh').textContent=`Eingetragen in ${where} · ${AR(a).i} ${AR(a).n}${dt?' · '+fd(dt):''}`;save()}
 
+/* ---------- Programme (0.46, 06.12.2026): Unterprogramme im Life OS. Das erste: Kanal-Zentrale ----------
+   Inhalte (Kanäle, Videos, Ideen, Zahlen, Claudes Rückmeldungen) stehen im Vault in „Life OS/Kanal-Zentrale/kz.json“.
+   Die schreibt nur Claude, die App liest sie beim Abgleich (LOS.kz). Videos und Bilder liegen als Dateien daneben.
+   Die App schreibt nur Kevins Klicks: life-os.json → kz.stand[id]. Im App-Code stehen keine Kanal-Namen. */
+const KZ=()=>(LOS.kz&&LOS.kz())||{};
+const kzKev=id=>((D.kz||{}).stand||{})[id]||(KZ().stand0||{})[id]||{};   // Kevins letzter Klick (stand0 = aus der alten App übernommen)
+/* Gültiger Stand = Kevins Klick + Claudes Antwort darauf. Tatsachen (gepostet, gedreht) zählen immer;
+   alles andere von Claude gilt nur, solange Kevin danach nichts Neues geklickt hat (zu = Zeitstempel seines Klicks). */
+function kzSt(id){const K=kzKev(id),C=(KZ().claude||{})[id];if(!C)return K;
+ return C.status=='gepostet'||C.status=='fertig'||(C.zu||'')==(K.am||'')?Object.assign({},K,C):K}
+const KZP={entwurf:'wartet auf dich',aendern:'Änderung gewünscht',zugesagt:'wartet auf Upload',eingeplant:'wartet auf Upload',gepostet:'hochgeladen'};
+const KZI={vorschlag:'Vorschlag',wartet:'wartet auf Start',start:'Start gedrückt',laeuft:'Claude nimmt auf',fertig:'gedreht',spaeter:'zurückgestellt'};
+const KZSTU=[['vorschlaege','Vorschläge'],['aufnahme','Warte auf Aufnahme'],['freigabe','Freigabe'],['upload','Warte auf Upload'],['fertig','Hochgeladen']];
+const KZKURZ={instagram:'IG',tiktok:'TT',threads:'TH',youtube:'YT'};
+const KZM={follower:'Follower',aufrufe:'Aufrufe',likes:'Likes',kommentare:'Kommentare',geteilt:'Geteilt',gespeichert:'Gespeichert',reichweite:'Reichweite',videos:'Videos'};
+const kzPst=p=>{const s=kzSt(p.id).status;return KZP[s]?s:'entwurf'},kzIst=i=>{const s=kzSt(i.id).status;return KZI[s]?s:'vorschlag'};
+const kzStufe=p=>{const s=kzPst(p);return s=='gepostet'?'fertig':(s=='zugesagt'||s=='eingeplant')?'upload':'freigabe'};
+const kzText=p=>{const c=kzSt(p.id).caption;return typeof c=='string'&&c?c:(p.caption||'')};
+const kzOk=u=>typeof u=='string'&&u.indexOf('https://')==0;
+const kzDat=x=>{const d=new Date(x);return !x||isNaN(d)?null:d};
+const kzZeit=x=>{const d=kzDat(x);return d?WD[d.getDay()]+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()+', '+pad(d.getHours())+':'+pad(d.getMinutes())+' Uhr':(x?esc(String(x)):'')};
+const kzKurzZ=x=>{const d=kzDat(x);return d?WD[d.getDay()]+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'., '+pad(d.getHours())+':'+pad(d.getMinutes()):''};
+const kzIso=d=>iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+const kzDatei=n=>/^[a-z0-9_.-]+\.(jpg|png|webp|mp4|webm)$/i.test(n||'');
+let kzK=null,kzPend=false,kzTm;const kzT={},kzO={},kzN={},kzU={};   // kzT: Getipptes · kzO: aufgeklappt · kzN: Video-Kästen · kzU: geladene Bilder
+function kzCtx(){const k=KZ(),KA=k.kanaele||[];if(!KA.some(x=>x.id==kzK))kzK=KA.length?KA[0].id:null;
+ const kanal=KA.find(x=>x.id==kzK)||null,posts=(k.posts||[]).filter(p=>p.kanal==kzK),ideen=(k.ideen||[]).filter(i=>i.kanal==kzK),n={vorschlaege:0,aufnahme:0,freigabe:0,upload:0,fertig:0};
+ posts.forEach(p=>n[kzStufe(p)]++);ideen.forEach(i=>{const s=kzIst(i);if(s=='vorschlag')n.vorschlaege++;else if(s=='wartet'||s=='start'||s=='laeuft')n.aufnahme++});
+ const netze=(kanal&&kanal.netze)||[];let pg=route[1]||'';const nz=pg.indexOf('netz-')==0?netze.find(x=>'netz-'+x.id==pg):null;
+ if(!KZSTU.some(x=>x[0]==pg)&&pg!='kanaele'&&pg!='stats'&&!nz)pg=n.freigabe?'freigabe':n.aufnahme?'aufnahme':n.upload?'upload':'vorschlaege';
+ return{KA,kanal,posts,ideen,n,netze,pg,nz}}
+function kzOffen(){try{return (KZ().posts||[]).filter(p=>kzStufe(p)=='freigabe').length}catch(e){return 0}}
+function kzItems(c){const L=[['Upload-Zentrale']];
+ KZSTU.forEach((x,i)=>L.push([x[0],String(i+1),x[1],`<em>${c.n[x[0]]}</em>`]));
+ L.push(['Kanäle']);L.push(['kanaele','KA','Alle Kanäle',`<em>${c.netze.filter(x=>x.verbunden).length}</em>`]);
+ c.netze.forEach(z=>L.push(['netz-'+z.id,KZKURZ[z.id]||esc(String(z.name||'').slice(0,2).toUpperCase()),esc(z.name),`<span class="dot${z.verbunden?' an':''}"></span>`]));
+ L.push(['stats','ST','Statistiken','']);return L}
+const kzNav=c=>kzItems(c).map(x=>x.length==1?`<b>${x[0]}</b>`:`<a href="#programme/kz/${esc(x[0])}" class="${c.pg==x[0]?'on':''}"><i>${x[1]}</i><span>${x[2]}</span>${x[3]}</a>`).join('');
+function prSide(){try{return prSideL()}catch(e){return ''}}
+function prSideL(){const kz=route[0]=='kz';return `<div class="ssub"><a href="#programme/kz" class="${kz?'on':''}"><i>▸</i><span>Kanal-Zentrale</span></a>${kz&&(KZ().kanaele||[]).length?kzNav(kzCtx()):''}</div>`}
+function prPage(){try{return prPageL()}catch(e){return PAGE.programme}}
+function prPageL(){if(route[0]!='kz')return PAGE.programme;const c=kzCtx(),s=KZSTU.find(x=>x[0]==c.pg);
+ return['Kanal-Zentrale',s?'Upload-Zentrale · '+s[1]:c.nz?'Kanäle · '+esc(c.nz.name):c.pg=='stats'?'Statistiken':'Alle Kanäle']}
+function kzSet(id,ch,leise){const k=D.kz=D.kz||{};k.stand=k.stand||{};k.stand[id]=Object.assign({},kzKev(id),ch,{am:new Date().toISOString()});if(!leise)render();save()}
+function kzSag(t){msg(t);clearTimeout(kzTm);kzTm=setTimeout(()=>msg(''),3200)}
+/* Solange Kevin tippt oder ein Video läuft, zeichnet der Abgleich nicht dazwischen neu */
+function kzBusy(){const a=document.activeElement,v=$('v');if(!v)return false;if(a&&v.contains(a)&&/^(TEXTAREA|INPUT)$/.test(a.tagName))return true;return [...v.querySelectorAll('video')].some(x=>!x.paused&&!x.ended)}
+function kzNach(){setTimeout(()=>{if(kzPend&&view=='programme'&&!kzBusy()&&!$('ov').classList.contains('on')){kzPend=false;applyTheme();render()}},400)}
+document.addEventListener('focusout',e=>{if(kzPend&&$('v')&&$('v').contains(e.target))kzNach()});
+
+function vProg(){kzPend=false;try{vProgL()}catch(e){console.warn('Programme',e);$('v').innerHTML='<div class="card"><div class="empty">Die Kanal-Zentrale kann ihre Daten gerade nicht lesen. Sag Claude kurz Bescheid.</div></div>'}}
+function vProgL(){if(route[0]=='kz')return vKz();
+ const c=kzCtx(),hat=(KZ().kanaele||[]).length,an=c.netze.filter(x=>x.verbunden).length;
+ const lage=!hat?'Noch keine Daten – sie kommen mit dem nächsten Abgleich aus dem Vault.':(c.n.freigabe?`<b style="color:var(--tx)">${c.n.freigabe==1?'1 Video wartet':c.n.freigabe+' Videos warten'} auf deine Freigabe</b>`:c.n.aufnahme?'Die Aufnahme wartet auf dich':c.n.upload?(c.n.upload==1?'1 Video ist':c.n.upload+' Videos sind')+' eingeplant':'Gerade nichts zu tun')+` · ${an} ${an==1?'Kanal':'Kanäle'} verbunden`;
+ $('v').innerHTML=`<div class="kzgrid"><a class="card kzk" href="#programme/kz"><div class="kzkopf"><span class="kzav">${IC.programme}</span><div><strong>Kanal-Zentrale</strong><span>Videos freigeben, Kanäle und Zahlen</span></div></div><p class="sub">${lage}</p><span class="btn g s">Öffnen ›</span></a>
+ <div class="card kzk aus"><div class="kzkopf"><span class="kzav">+</span><div><strong>Nächstes Programm</strong><span>Sag Claude, was du brauchst – es kommt hier dazu.</span></div></div></div></div>`}
+function vKz(){const c=kzCtx();
+ if(!c.kanal){$('v').innerHTML=`<div class="kzbar"><a class="btn g s" href="#programme">‹ Programme</a></div><div class="card"><div class="empty">Die Kanal-Zentrale hat noch keine Daten. Sie kommen automatisch mit dem nächsten Abgleich aus dem Vault.</div></div>`;return}
+ const cur=kzItems(c).find(x=>x[0]==c.pg);
+ let h=`<div class="kzbar"><a class="btn g s" href="#programme">‹</a><button class="btn g s" id="kzmb" type="button"><span>☰ ${cur?cur[2]:''}</span><span>Menü ▾</span></button></div>`;
+ if(c.KA.length>1)h+=`<div class="ftabs">${c.KA.map(x=>`<button data-kzk="${esc(x.id)}" class="${x.id==kzK?'on':''}">${esc(x.name)}</button>`).join('')}</div>`;
+ h+=c.nz?kzNetz(c):({vorschlaege:kzVor,aufnahme:kzAuf,freigabe:kzVid,upload:kzVid,fertig:kzVid,kanaele:kzKan,stats:kzStats})[c.pg](c);
+ $('v').innerHTML=h;kzWire(c)}
+
+/* Upload-Zeit automatisch: Rhythmus des Kanals, stärkste Stunde */
+function kzAuto(kanal,posts){const ab=(kanal&&kanal.abstand_tage)||2,uhr=((kanal&&kanal.uhr)||'10:00').split(':');
+ const slot=d=>{const x=new Date(d);x.setHours(+uhr[0]||0,+uhr[1]||0,0,0);return x},wt=d=>{const x=new Date(d);while(kanal&&kanal.nur_werktags&&(x.getDay()==0||x.getDay()==6))x.setDate(x.getDate()+1);return x};
+ const jetzt=new Date();let basis=slot(jetzt),frei=null;if(basis-jetzt<15*60000)basis.setDate(basis.getDate()+1);   // basis: nächster Platz im Rhythmus · frei: frühestens nach dem zuletzt Geplanten
+ posts.forEach(p=>{const s=kzPst(p),z=kzSt(p.id),t=kzDat(s=='gepostet'?(z.gepostet_am||z.zeit):z.zeit);if(s=='entwurf'||s=='aendern'||!t)return;const f=slot(t);f.setDate(f.getDate()+ab);if(!frei||f>frei)frei=f});
+ if(frei&&frei>basis)basis=frei;
+ const aus={};
+ posts.forEach(p=>{const s=kzPst(p);if(s!='entwurf'&&s!='aendern')return;const w=kzDat(p.vorschlag),ok=!!w&&w-jetzt>5*60000&&(!frei||w>=frei),t=ok?w:wt(basis);aus[p.id]={zeit:kzIso(t),wunsch:ok};frei=slot(t);frei.setDate(frei.getDate()+ab);if(frei>basis)basis=frei});
+ return aus}
+/* Stand eines Videos auf einem einzelnen Kanal */
+function kzNS(nz,p){const s=kzPst(p),z=kzSt(p.id),e=(z.netze&&z.netze[nz.id])||{};
+ if(!nz.verbunden)return{k:'aus',t:'kommt, sobald der Kanal verbunden ist',kurz:'–',c:'mu'};
+ if(e.fehler)return{k:'fehler',t:'hat nicht geklappt: '+e.fehler,kurz:'Fehler',c:'err'};
+ if(kzOk(e.link)||e.online)return{k:'online',t:'online'+(e.am||z.gepostet_am?' seit '+kzKurzZ(e.am||z.gepostet_am):''),kurz:'online',c:'ok',link:e.link};
+ if(s=='gepostet')return{k:'online',t:'hochgeladen'+(z.gepostet_am?' '+kzKurzZ(z.gepostet_am):''),kurz:'online',c:'ok'};
+ if(s=='eingeplant')return{k:'plan',t:'eingeplant: '+kzKurzZ(z.zeit),kurz:kzKurzZ(z.zeit)};
+ if(s=='zugesagt')return{k:'zugesagt',t:'freigegeben, wird eingeplant',kurz:'wird eingeplant'};
+ return{k:'frei',t:'wartet auf deine Freigabe',kurz:'Freigabe offen',c:'mu'}}
+
+/* Videos: Freigabe → Warte auf Upload → Hochgeladen */
+function kzVid(c){const auto=kzAuto(c.kanal,c.posts),L=c.posts.filter(p=>kzStufe(p)==c.pg);
+ const LEER={freigabe:'Gerade wartet kein fertiges Video auf deine Freigabe.',upload:'Nichts in der Warteschlange. Gib unter Freigabe ein Video mit „Zu dieser Zeit posten“ frei.',fertig:'Noch nichts hochgeladen.'};
+ if(!L.length)return `<div class="card"><div class="empty">${LEER[c.pg]}</div></div>`;
+ return (c.pg=='freigabe'?`<p class="sub kzhint">Tipp auf ein Video: ansehen, Text prüfen, Zeit bestätigen. Gepostet wird nur, was du mit „Zu dieser Zeit posten“ freigibst.</p>`:'')+L.map(p=>kzPost(c,p,auto)).join('')}
+function kzPost(c,p,auto){const s=kzPst(p),z=kzSt(p.id),id=esc(p.id),a=auto[p.id]||{zeit:p.vorschlag||''};
+ const meta=s=='gepostet'?kzKurzZ(z.gepostet_am):(s=='zugesagt'||s=='eingeplant')?kzKurzZ(z.zeit):kzKurzZ(a.zeit);
+ return `<details class="card kzd" data-kzd="${id}" ${kzO[p.id]?'open':''}><summary><h3>${esc(p.titel)}</h3><small>${meta}</small><span class="chip kz-${s}">${KZP[s]}</span></summary>
+ <div class="kzin kzpost"><div data-kzf="${id}"></div><div class="kzblock">${kzBlock(c,p,s,z,a)}</div></div></details>`}
+function kzBlock(c,p,s,z,a){const id=esc(p.id),k=c.kanal||{},cap=`<p class="kzcap">${esc(kzText(p))}</p>`,kopie=`<button class="btn g s" type="button" data-kzcp="${id}">Text kopieren</button>`;
+ if(s=='gepostet'){const li=c.netze.map(nz=>{const r=kzNS(nz,p);return kzOk(r.link)?`<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(nz.name)} ansehen</a>`:''}).filter(Boolean).join(' · ');
+  return `<div class="kzfest"><strong>Hochgeladen${z.gepostet_am?': '+kzZeit(z.gepostet_am):''}</strong>${li?`<span>${li}</span>`:'<span>Wo es überall online ist, siehst du unter „Alle Kanäle“.</span>'}</div><div class="kzrow"><span class="kzlab">Beschreibung</span>${kopie}</div>${cap}`}
+ if(s=='zugesagt'||s=='eingeplant')return `<div class="kzfest"><strong>Wird gepostet: ${kzZeit(z.zeit)}</strong><span>${!k.upload_bereit?'Die Upload-Automatik ist für diesen Kanal noch nicht eingerichtet. Bis dahin postest du selbst: Video laden, Text hier kopieren.':s=='eingeplant'?'Ist eingeplant und geht automatisch raus'+(k.plattform?' ('+esc(k.plattform)+')':'')+'. Dein PC muss dafür nicht an sein.':'Freigabe gespeichert. Claude plant das Video beim nächsten Abgleich ein (alle 2 Stunden, solange dein PC an ist). Eilig? Schreib Claude im Chat kurz „Freigabe“.'}</span></div>
+  ${z.fehler?`<div class="kzfest warn"><strong>Upload hat nicht geklappt</strong><span>${esc(z.fehler)}</span></div>`:''}
+  <div class="kzrow"><span class="kzlab">Beschreibung</span>${kopie}</div>${cap}
+  <div class="kzrow"><button class="btn g s" type="button" data-kzback="${id}">Doch nicht: zurück zur Freigabe</button></div>
+  ${s=='eingeplant'?'<p class="sub">Nimmst du die Freigabe zurück, holt Claude das Video beim nächsten Abgleich wieder aus dem Plan. Wird es bis zur Upload-Zeit knapp, schreib Claude kurz im Chat.</p>':''}`;
+ const t0=kzText(p),d=kzT[p.id]||(kzT[p.id]={wahl:'vorschlag',zeit:'',notiz:'',caption:t0,von:t0});if(d.caption===d.von&&d.von!==t0)d.caption=d.von=t0;
+ return `${s=='aendern'?`<div class="kzfest warn"><strong>Änderung gewünscht</strong><span>${esc(z.notiz||'')}</span><span>Claude sieht das beim nächsten Abgleich. Eilig? Schreib im Chat kurz „Änderung“.</span></div>`:''}
+  <div class="kzteil"><label class="kzlab" for="kzc-${id}">Beschreibung (kannst du ändern)</label><textarea id="kzc-${id}" class="kzlang" maxlength="2200" data-kzc="${id}">${esc(d.caption)}</textarea>
+   <div class="kzrow"><button class="btn g s" type="button" data-kzsv="${id}">Text speichern</button>${kopie}<small class="sub" data-kzn="${id}">${d.caption.length} / 2200</small></div></div>
+  <div class="kzteil"><div class="kzlab">Upload-Zeit</div><div class="kzzeit">${kzZeit(a.zeit)}</div>
+   <p class="sub">${a.wunsch&&p.grund?esc(p.grund):`Automatisch gewählt: nächster freier Platz im Rhythmus des Kanals (alle ${+k.abstand_tage||2} Tage, ${k.nur_werktags?'werktags ':''}${esc(k.uhr||'10:00')} Uhr, die stärkste Stunde).`}</p>
+   <div class="kzwahl"><label><input type="radio" name="kzw-${id}" data-kzw="${id}" value="vorschlag" ${d.wahl=='vorschlag'?'checked':''}>Diese Zeit nehmen</label>
+    <label><input type="radio" name="kzw-${id}" data-kzw="${id}" value="eigen" ${d.wahl=='eigen'?'checked':''}>Eigene Zeit<input type="datetime-local" data-kzdt="${id}" value="${esc(d.zeit||a.zeit)}" aria-label="Eigene Upload-Zeit"></label></div>
+   <div class="kzrow"><button class="btn w" type="button" data-kzja="${id}" data-z="${esc(a.zeit)}">Zu dieser Zeit posten</button></div></div>
+  <div class="kzteil"><label class="kzlab" for="kzn-${id}">Etwas ist komisch oder soll anders? Schreib es Claude</label><textarea id="kzn-${id}" data-kznt="${id}" maxlength="1000" placeholder="z. B. Bei Sekunde 20 steht der falsche Wert. Der Bass ist zu laut. Text unten zu klein.">${esc(d.notiz)}</textarea>
+   <div class="kzrow"><button class="btn g" type="button" data-kznein="${id}">Änderung an Claude schicken</button></div></div>
+  <p class="kzmsg" data-kzm="${id}"></p>`}
+/* Video-Kasten: bleibt beim Neuzeichnen stehen. Das Video wird erst auf Tipp aus dem Vault geladen. */
+function kzFilm(p){const key=p.id+'|'+p.video+'|'+p.poster;if(kzN[key])return kzN[key];
+ const box=document.createElement('div');box.className='kzfilm';box.innerHTML='<div class="kzph"><button class="btn g s" type="button">▶ Video laden</button><small></small></div>';
+ const ph=box.firstChild,b=ph.querySelector('button'),sm=ph.querySelector('small'),info=(p.laenge_s?p.laenge_s+' s':'')+(p.cover?' · '+p.cover:'');sm.textContent=info;
+ if(kzDatei(p.poster))LOS.kzFile(p.poster).then(u=>{ph.style.backgroundImage='linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),url("'+u+'")'}).catch(()=>{});
+ b.onclick=async()=>{if(!kzDatei(p.video)){sm.textContent='Für dieses Video liegt noch keine Datei im Vault.';return}
+  b.disabled=true;b.textContent='Lädt … (kann kurz dauern)';
+  try{const u=await LOS.kzFile(p.video),v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.src=u;v.setAttribute('aria-label','Video '+(p.titel||''));
+   v.addEventListener('pause',kzNach);v.addEventListener('ended',kzNach);ph.replaceWith(v);const s2=document.createElement('small');s2.textContent=info;box.appendChild(s2);v.play().catch(()=>{})}
+  catch(e){b.disabled=false;b.textContent='▶ Video laden';sm.textContent=e&&e.auth?'Erst oben rechts mit Google verbinden, dann noch mal tippen.':navigator.onLine?'Video nicht gefunden – sag Claude Bescheid.':'Offline: das Video braucht Internet.'}};
+ return kzN[key]=box}
+
+/* Vorschläge und Warte auf Aufnahme */
+const kzBrauche=i=>`<dl class="kzdl">${[['Ableton',i.ableton],['Plugins',i.plugins],['Samples',i.samples],['Von dir',i.von_dir],['Dauer',i.dauer]].filter(x=>x[1]).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
+function kzVor(c){const L=c.ideen.filter(i=>{const s=kzIst(i);return s=='vorschlag'||s=='spaeter'}).sort((a,b)=>(kzIst(a)=='spaeter')-(kzIst(b)=='spaeter')||(a.reihenfolge||99)-(b.reihenfolge||99));
+ if(!L.length)return `<div class="card"><div class="empty">Gerade keine offenen Vorschläge. Sag Claude, wenn du neue willst.</div></div>`;
+ return `<p class="sub kzhint">Tipp auf ein Video, um das Briefing aufzuklappen. „Machen“ schiebt es zu „Warte auf Aufnahme“.</p>`+L.map(i=>{const s=kzIst(i),id=esc(i.id),tip=i.tipp&&s=='vorschlag',dk=i.id+':v';
+  return `<details class="card kzd${s=='spaeter'?' dim':''}" data-kzd="${esc(dk)}" ${kzO[dk]?'open':''}><summary><h3>${esc(i.titel)}</h3><span class="chip kz-${tip?'tipp':s}">${tip?'Empfehlung':KZI[s]}</span></summary><div class="kzin">
+   ${tip?`<p class="kztip">${esc(i.tipp)}</p>`:''}${i.hook?`<p class="kzhook">„${esc(i.hook)}“</p>`:''}${i.kurz?`<p>${esc(i.kurz)}</p>`:''}
+   ${(i.inhalt||[]).length?`<div class="kzlab">Im Video</div><ul class="kzul">${i.inhalt.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+   <div class="kzlab">Das brauche ich</div>${kzBrauche(i)}${i.quelle?`<p class="sub">Werte als Mitte aus: ${esc(i.quelle)}</p>`:''}
+   <div class="kzrow">${s=='vorschlag'?`<button class="btn w" type="button" data-kzi="${id}|wartet">Machen</button><button class="btn g" type="button" data-kzi="${id}|spaeter">Nicht jetzt</button>`:`<button class="btn g s" type="button" data-kzi="${id}|vorschlag">Doch wieder vorschlagen</button>`}</div></div></details>`}).join('')}
+function kzAuf(c){const O={laeuft:0,start:1,wartet:2},L=c.ideen.filter(i=>O[kzIst(i)]!=null).sort((a,b)=>O[kzIst(a)]-O[kzIst(b)]||(a.reihenfolge||99)-(b.reihenfolge||99));
+ if(!L.length)return `<div class="card"><div class="empty">Noch nichts auf Warte. Such dir unter Vorschläge ein Video aus.</div></div>`;
+ return `<p class="sub kzhint">Hier wartet, was gedreht werden soll. Drück Start, sobald du am PC bist und Claude aufnehmen kann. Danach landet das Video unter Freigabe.</p>`+L.map(i=>{const s=kzIst(i),z=kzSt(i.id),id=esc(i.id),dk=i.id+':a',auf=kzO[dk]!=null?kzO[dk]:s!='wartet';
+  return `<details class="card kzd" data-kzd="${esc(dk)}" ${auf?'open':''}><summary><h3>${esc(i.titel)}</h3><span class="chip kz-${s}">${KZI[s]}</span></summary><div class="kzin">${i.kurz?`<p>${esc(i.kurz)}</p>`:''}
+   ${s=='wartet'?`<div class="kzlab">Bevor du Start drückst</div><ul class="kzul">${[i.ableton?'Ableton: '+i.ableton:'','Nichts über das Plugin-Fenster schieben, Ableton nicht auf ASIO',i.dauer||'',i.von_dir&&i.von_dir!='nichts'?'Von dir: '+i.von_dir:''].filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${kzBrauche(i)}
+    <div class="kzrow"><button class="btn kzgo" type="button" data-kzi="${id}|start">Start: ich bin am PC</button><button class="btn g s" type="button" data-kzi="${id}|vorschlag">Zurück zu den Vorschlägen</button></div>`
+   :s=='start'?`<div class="kzfest"><strong>Start gedrückt${z.start_am?': '+kzZeit(z.start_am):''}</strong><span>Schreib Claude im Chat kurz „Start“. Für die Aufnahme muss Claude live an deinem PC sein, das geht nicht über den Abgleich.</span></div><div class="kzrow"><button class="btn g s" type="button" data-kzi="${id}|wartet">Doch noch nicht</button></div>`
+   :`<div class="kzfest"><strong>Claude nimmt gerade auf</strong><span>${esc(z.info||'Bitte den PC so lange nicht anfassen.')}</span></div>`}</div></details>`}).join('')}
+
+/* Kanäle: alle zusammen, jeder einzeln, Zahlen */
+const kzBild=(k,nz)=>nz.verbunden&&kzDatei(k.bild)?`<img data-kzimg="${esc(k.bild)}" ${kzU[k.bild]?`src="${kzU[k.bild]}"`:'hidden'} alt="">`:'';
+function kzKan(c){if(!c.netze.length)return `<div class="card"><div class="empty">Hier sind noch keine Kanäle eingetragen.</div></div>`;
+ let h=`<p class="sub kzhint">Jedes Video geht mit demselben Text auf alle verbundenen Kanäle. Tipp auf einen Kanal für die Einzelansicht.</p><div class="kzgrid">`+c.netze.map(nz=>{const n={plan:0,online:0};c.posts.forEach(p=>{const r=kzNS(nz,p);if(n[r.k]!=null)n[r.k]++});const of=(nz.offen||[]).length;
+  return `<a class="card kzk" href="#programme/kz/netz-${esc(nz.id)}"><div class="kzkopf">${kzBild(c.kanal,nz)}<div><strong>${esc(nz.name)}</strong><span>${esc(nz.handle||'noch kein Kanal')}</span></div></div>
+   <div class="kzrow"><span class="chip kz-${nz.verbunden?'an':'fehlt'}">${nz.verbunden?'verbunden':'fehlt noch'}</span><small class="sub">${n.plan} eingeplant · ${n.online} online</small></div>${of?`<span class="kztip">${of==1?'1 Punkt offen':of+' Punkte offen'}</span>`:''}</a>`}).join('')+`</div>`;
+ h+=`<div class="card mt"><h2><span>Zeitplan: was geht wann wohin</span></h2>${c.posts.length?`<div class="kzwrap"><table class="kztab"><tr><th>Video</th>${c.netze.map(z=>`<th>${esc(z.name)}</th>`).join('')}</tr>${c.posts.map(p=>`<tr><td>${esc(p.titel)}</td>${c.netze.map(z=>{const r=kzNS(z,p);return `<td class="${r.c||''}">${esc(r.kurz)}</td>`}).join('')}</tr>`).join('')}</table></div>`:'<div class="empty">Noch keine Videos.</div>'}</div>`;
+ return h}
+function kzNetz(c){const nz=c.nz;
+ return `<div class="card"><div class="kzkopf">${kzBild(c.kanal,nz)}<div><strong>${esc(nz.handle||nz.name)} <span class="chip kz-${nz.verbunden?'an':'fehlt'}">${nz.verbunden?'verbunden':'fehlt noch'}</span></strong><span>${esc(nz.profil||'')}</span></div>${kzOk(nz.link)?`<a class="btn g s" href="${esc(nz.link)}" target="_blank" rel="noopener">Kanal öffnen</a>`:''}</div>
+  ${(nz.offen||[]).length?`<div class="kzlab mt">Noch offen</div><ul class="kzul">${nz.offen.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+  <div class="kzlab mt">Videos auf ${esc(nz.name)}${nz.format?' ('+esc(nz.format)+')':''}</div>
+  ${c.posts.map(p=>{const r=kzNS(nz,p);return `<div class="kzv"><b>${esc(p.titel)}</b><span class="${r.c||''}">${esc(r.t)}</span>${kzOk(r.link)?`<a href="${esc(r.link)}" target="_blank" rel="noopener">ansehen</a>`:''}</div>`}).join('')||'<div class="empty">Noch keine Videos.</div>'}</div>
+  <div class="kzrow mt"><a class="btn g s" href="#programme/kz/kanaele">← Alle Kanäle</a></div>`}
+function kzStats(c){const S=(KZ().stats||{})[c.kanal.id]||{},N=S.netze||{},V=S.videos||{},num=v=>typeof v=='number'?v.toLocaleString('de-DE'):esc(v);
+ const mit=c.netze.filter(z=>N[z.id]&&Object.keys(N[z.id]).length);
+ if(!mit.length)return `<div class="card"><div class="empty">Noch keine Zahlen. Claude trägt sie nachts automatisch ein, sobald die ersten Videos online sind: Aufrufe, Likes und Follower je Kanal.</div></div>`;
+ let h=`<p class="sub kzhint">Stand: ${kzZeit(S.am)} · kommt jede Nacht neu.</p><div class="kzgrid">`+mit.map(z=>`<div class="card"><h2><span>${esc(z.name)}</span></h2><div class="row3">${Object.entries(N[z.id]).filter(x=>typeof x[1]=='number'||typeof x[1]=='string').map(x=>`<div>${esc(KZM[x[0]]||x[0])}<b>${num(x[1])}</b></div>`).join('')}</div></div>`).join('')+`</div>`;
+ const PV=c.posts.filter(p=>V[p.id]);
+ if(PV.length)h+=`<div class="card mt"><h2><span>Aufrufe je Video</span></h2><div class="kzwrap"><table class="kztab"><tr><th>Video</th>${c.netze.map(z=>`<th>${esc(z.name)}</th>`).join('')}</tr>${PV.map(p=>`<tr><td>${esc(p.titel)}</td>${c.netze.map(z=>{const e=V[p.id][z.id];return `<td>${e&&e.aufrufe!=null?num(e.aufrufe)+(e.likes!=null?` <small class="mu">· ${num(e.likes)} ♥</small>`:''):'–'}</td>`}).join('')}</tr>`).join('')}</table></div></div>`;
+ if(S.hinweis)h+=`<p class="sub kzhint">${esc(S.hinweis)}</p>`;
+ return h}
+
+/* Klicks anbinden (nach jedem Zeichnen) */
+function kzWire(c){const Q=(s,f)=>document.querySelectorAll('#v '+s).forEach(f),P=id=>c.posts.find(p=>p.id==id),one=(a,id)=>document.querySelector('#v ['+a+'="'+CSS.escape(id)+'"]');
+ const say=(id,t)=>{const m=one('data-kzm',id);if(m)m.textContent=t};
+ Q('[data-kzk]',b=>b.onclick=()=>{kzK=b.dataset.kzk;render()});
+ if($('kzmb'))$('kzmb').onclick=()=>{sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">Kanal-Zentrale</b><button class="x" id="kzx">✕</button></div><div class="kzmenu">${kzNav(c)}</div>`);$('kzx').onclick=close;document.querySelectorAll('#sh .kzmenu a').forEach(a=>a.onclick=close)};
+ Q('details[data-kzd]',d=>{const id=d.dataset.kzd,f=()=>{const h=d.querySelector('[data-kzf]'),p=P(id);if(d.open&&h&&p&&!h.firstChild)h.appendChild(kzFilm(p))};f();d.addEventListener('toggle',()=>{kzO[id]=d.open;f()})});
+ Q('[data-kzc]',t=>t.oninput=()=>{const id=t.dataset.kzc;kzT[id].caption=t.value;const n=one('data-kzn',id),b=one('data-kzsv',id);if(n)n.textContent=t.value.length+' / 2200';if(b)b.textContent='Text speichern'});
+ Q('[data-kznt]',t=>t.oninput=()=>{kzT[t.dataset.kznt].notiz=t.value});
+ Q('[data-kzw]',r=>r.onchange=()=>{const id=r.dataset.kzw,d=kzT[id];d.wahl=r.value;if(r.value=='eigen'){const dt=one('data-kzdt',id);d.zeit=dt?dt.value:''}});
+ Q('[data-kzdt]',t=>t.oninput=()=>{const id=t.dataset.kzdt,d=kzT[id];d.zeit=t.value;d.wahl='eigen';Q('[data-kzw]',r=>{if(r.dataset.kzw==id)r.checked=r.value=='eigen'})});
+ Q('[data-kzsv]',b=>b.onclick=()=>{const id=b.dataset.kzsv,p=P(id),s=p?kzPst(p):'entwurf',t=kzT[id].caption.trim();kzT[id].caption=kzT[id].von=t;kzSet(id,{status:s=='eingeplant'?'zugesagt':s,caption:p&&t==(p.caption||'')?'':t},true);b.textContent='Gespeichert ✓'});
+ Q('[data-kzcp]',b=>b.onclick=async()=>{const id=b.dataset.kzcp,p=P(id),t=one('data-kzc',id)?kzT[id].caption:kzText(p);let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){ok=false}b.textContent=ok?'Kopiert ✓':'Bitte von Hand markieren';setTimeout(()=>{b.textContent='Text kopieren'},1800)});
+ Q('[data-kzja]',b=>b.onclick=()=>{const id=b.dataset.kzja,d=kzT[id],zeit=d.wahl=='eigen'?d.zeit:b.dataset.z,t=kzDat(zeit);
+  if(!t)return say(id,'Bitte eine eigene Zeit eintragen oder die vorgeschlagene nehmen.');
+  if(t<Date.now())return say(id,'Die Zeit liegt in der Vergangenheit. Bitte eine spätere wählen.');
+  const cap=d.caption.trim(),p0=P(id);delete kzT[id];kzSet(id,{status:'zugesagt',zeit,caption:p0&&cap==(p0.caption||'')?'':cap,notiz:'',fehler:''});kzSag('Freigegeben – steht jetzt unter „Warte auf Upload“')});
+ Q('[data-kznein]',b=>b.onclick=()=>{const id=b.dataset.kznein,d=kzT[id],n=d.notiz.trim();if(!n){say(id,'Schreib kurz rein, was anders soll.');const f=one('data-kznt',id);if(f)f.focus();return}
+  d.notiz='';kzSet(id,{status:'aendern',zeit:'',notiz:n});kzSag('Änderung gespeichert – Claude sieht sie beim nächsten Abgleich')});
+ Q('[data-kzback]',b=>b.onclick=()=>{kzSet(b.dataset.kzback,{status:'entwurf',zeit:'',fehler:''});kzSag('Zurück unter „Freigabe“')});
+ Q('[data-kzi]',b=>b.onclick=()=>{const x=b.dataset.kzi.split('|');kzSet(x[0],x[1]=='start'?{status:'start',start_am:new Date().toISOString()}:{status:x[1]});kzSag(({wartet:'Steht jetzt unter „Warte auf Aufnahme“',spaeter:'Zurückgestellt',vorschlag:'Wieder bei den Vorschlägen',start:'Start gespeichert – schreib Claude im Chat „Start“'})[x[1]]||'Gespeichert')});
+ Q('img[data-kzimg]',im=>{const n=im.dataset.kzimg;if(kzU[n])return;LOS.kzFile(n).then(u=>{kzU[n]=u;document.querySelectorAll('img[data-kzimg]').forEach(x=>{if(x.dataset.kzimg==n){x.src=u;x.hidden=false}})}).catch(()=>{})})}
+
 /* ---------- Speichern ---------- */
 let timer;function msg(t){$('sv').textContent=t;$('sv').style.display=t?'block':'none'}
 const UIK='lifeos-ui';
-function uiSave(){try{localStorage.setItem(UIK,JSON.stringify({pflt,pdev,view,y:scrollY,nx:[NX.sel,NX.sub],t:Date.now()}))}catch(e){}}
+function uiSave(){try{localStorage.setItem(UIK,JSON.stringify({pflt,pdev,view:[view,...route].join('/'),y:scrollY,nx:[NX.sel,NX.sub],t:Date.now()}))}catch(e){}}
 function uiLoad(){try{return JSON.parse(localStorage.getItem(UIK)||'null')}catch(e){return null}}
 function save(){uiSave();LOS.changed()}
 const BODY=`
@@ -1252,7 +1444,7 @@ const BODY=`
 /* Neuer Look (RONE-Stil) einmalig aktivieren – alte Vorlagen bleiben unter Design wählbar */
 window.migrateSkin=function(){if(D.skin==='rone')return;D.skin='rone';D.theme=JSON.parse(JSON.stringify(PRESETS.RONE));applyTheme();if(!$('ov').classList.contains('on'))render();save()};
 {const u=uiLoad();if(u){if(u.pflt)pflt=u.pflt;if(u.pdev)pdev=u.pdev;const fresh=Date.now()-u.t<120000;
- if(fresh){if(!location.hash&&u.view&&u.view!='start'){view=u.view;history.replaceState(null,'','#'+view)}if(u.nx&&u.nx[0]){NX.sel=u.nx[0];NX.sub=u.nx[1];NX.k=1}}
+ if(fresh){if(!location.hash&&u.view&&u.view!='start'){setView(u.view);history.replaceState(null,'','#'+u.view)}if(u.nx&&u.nx[0]){NX.sel=u.nx[0];NX.sub=u.nx[1];NX.k=1}}
  applyTheme();render();if(fresh&&u.y)requestAnimationFrame(()=>scrollTo(0,u.y))}else{applyTheme();render()}}
 
 
@@ -1309,4 +1501,4 @@ function lifeMarkdown(){
  return {'Life OS – Übersicht.md':u,'Songs.md':songsMd(head,dd),'To-dos.md':t,'Projekte.md':p,'Kalender.md':k,'Check-in-Protokoll.md':l};
 }
 /* ---------- Anbindung an Sync-Modul ---------- */
-LOS.hooks={render:()=>{if(view=='mails'&&document.activeElement&&document.activeElement.id=='mq'){mRedraw=true;return}if(G.ptr.size||G.drag||G.pinch){G.pendR=true;return}applyTheme();render()},sheet,close,capture:(t)=>capture(t),busy:()=>$('ov').classList.contains('on'),markdown:()=>lifeMarkdown(),mcAdd:L=>mcAdd(L),mcAuto:()=>mcAuto(true)};
+LOS.hooks={render:()=>{if(view=='mails'&&document.activeElement&&document.activeElement.id=='mq'){mRedraw=true;return}if(view=='programme'&&kzBusy()){kzPend=true;return}if(G.ptr.size||G.drag||G.pinch){G.pendR=true;return}applyTheme();render()},sheet,close,capture:(t)=>capture(t),busy:()=>$('ov').classList.contains('on'),markdown:()=>lifeMarkdown(),mcAdd:L=>mcAdd(L),mcAuto:()=>mcAuto(true)};
