@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.46 (06.12. Neu: Programme → Kanal-Zentrale)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.47 (06.12. Heute wichtig = nur heute · neu: Diese Woche wichtig)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -938,22 +938,37 @@ function dayBar(){const P=PLAN[shift(T0)]||PLAN.frei,now=new Date(),h=now.getHou
  return `<div class="h5bar">${P.map(([a,b],i)=>{const r=R[i],past=cur<0?(r&&r[1]<=24&&r[1]<=h):i<cur;
   return `<div class="h5slot ${i==cur?'now':''} ${past?'past':''}">${i==cur?'<em>Jetzt</em>':''}<b>${esc(a)}</b><small>${esc(b)}</small></div>`}).join('')}</div>`}
 const evOn=(e,ds)=>e.d==ds||(e.e&&e.d<=ds&&e.e>=ds);
-function todayList(){const o=open().filter(t=>(t.d&&days(t.d)<=0)||t.p==1);
- return o.sort((a,b)=>(a.d||'9').localeCompare(b.d||'9')||a.p-b.p)}
+/* 0.47 (Kevin, 06.12.2026): „Heute wichtig“ zeigt NUR, was heute dran oder überfällig ist.
+   Hohe Priorität allein reicht nicht – ein Prio-1-To-do für morgen gehört in „Diese Woche wichtig“, nie in „Heute“. */
+const pSort=(a,b)=>(a.p||2)-(b.p||2)||(a.d||'9').localeCompare(b.d||'9');
+function todayList(){return open().filter(t=>t.d&&days(t.d)<=0).sort((a,b)=>{const x=days(a.d)<0,y=days(b.d)<0;return y-x||pSort(a,b)})}
+/* „Diese Woche wichtig“: To-dos der nächsten 7 Tage (ab morgen) + wichtige ohne Datum, wichtigste zuerst */
+function weekList(){return open().filter(t=>t.d?(days(t.d)>=1&&days(t.d)<=7):t.p==1).sort(pSort)}
+let h5Auf={};   // aufgeklappte Listen auf der Startseite (bleibt beim Abhaken offen)
+const H5N=3;    // so viele werden gezeigt, der Rest lässt sich aufklappen
+function h5Liste(id,rows){if(rows.length<=H5N)return rows.join('');const auf=!!h5Auf[id];
+ return rows.slice(0,H5N).join('')+`<div class="h5mehr${auf?' auf':''}" data-h5l="${id}">${rows.slice(H5N).join('')}</div>`+
+  `<button class="more h5auf" type="button" data-h5auf="${id}">${auf?'▴ weniger anzeigen':'▾ '+(rows.length-H5N)+' weitere anzeigen'}</button>`}
+function h5Wo(t){const tag=!t.d?['ohne Datum','var(--mu)']:[(days(t.d)==1?'morgen · ':'')+fd(t.d),'var(--cy)'];
+ return `<div class="h5row"><button class="ck" data-done="${t.id}"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span><small><span style="color:${tag[1]}">${tag[0]}</span>${t.p==1?` · <span style="color:var(--p1)">wichtig</span>`:''}${t.g?' · '+esc(t.g):''}</small></div></div>`}
+function bindH5Auf(){document.querySelectorAll('#v [data-h5auf]').forEach(b=>b.onclick=()=>{const id=b.dataset.h5auf;h5Auf[id]=!h5Auf[id];
+ const box=document.querySelector(`#v [data-h5l="${id}"]`);if(box)box.classList.toggle('auf',h5Auf[id]);
+ b.textContent=h5Auf[id]?'▴ weniger anzeigen':'▾ '+(box?box.children.length:0)+' weitere anzeigen'})}
 function h5Todo(t){const dd=t.d?days(t.d):null,tag=dd!=null&&dd<0?['überfällig','var(--red)']:dd==0?['heute','var(--cy)']:t.p==1?['wichtig','var(--p1)']:null;
  return `<div class="h5row"><button class="ck" data-done="${t.id}"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span>${tag?`<small style="color:${tag[1]}">${tag[0]}${dd!=null&&dd!=0?(dd<0?' · ':' · bis ')+fd(t.d):''}${t.g?' · '+esc(t.g):''}</small>`:t.g?`<small>${esc(t.g)}</small>`:''}</div></div>`}
 function h5Ev(e){return `<div class="h5row ev5" data-eve="${e.id}"><i>${e.gig?'🎤':e.dl?'⏰':'📅'}</i><div class="t">${evTime(e)}${esc(e.t)}</div></div>`}
 function heuteCard(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
- const evs=D.events.filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),L=todayList(),N=6;
+ const evs=D.events.filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),L=todayList();
  const sd=SG().filter(s=>s.dl&&s.st<7&&days(s.dl)<=0);
  return `<div class="card h5c" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute wichtig</span><span class="r">Morgen: ${esc(ST[0])}</span></h2>
- ${evs.map(h5Ev).join('')}${sd.map(s=>`<div class="h5row ev5" data-song="${s.id}"><i>⏰</i><div class="t">Song-Deadline: ${esc(s.t)}${days(s.dl)<0?`<small style="color:var(--red)">überfällig · ${fd(s.dl)}</small>`:''}</div></div>`).join('')}
- ${L.slice(0,N).map(h5Todo).join('')}
- ${!evs.length&&!L.length&&!sd.length?'<div class="empty">Heute nichts Dringendes – Zeit fürs Studio 🎛</div>':''}
- ${L.length>N?`<a class="more" href="#todos">+ ${L.length-N} weitere wichtige →</a>`:''}</div>`}
+ ${h5Liste('heute',[...evs.map(h5Ev),...sd.map(s=>`<div class="h5row ev5" data-song="${s.id}"><i>⏰</i><div class="t">Song-Deadline: ${esc(s.t)}${days(s.dl)<0?`<small style="color:var(--red)">überfällig · ${fd(s.dl)}</small>`:''}</div></div>`),...L.map(h5Todo)])}
+ ${!evs.length&&!L.length&&!sd.length?'<div class="empty">Heute nichts Dringendes – Zeit fürs Studio 🎛</div>':''}</div>`}
+function wocheCard(){const L=weekList(),a=new Date(TODAY),b=new Date(TODAY);a.setDate(a.getDate()+1);b.setDate(b.getDate()+7);
+ return `<div class="card h5c" style="order:2"><h2><span><i class="ico" style="--c:var(--p1)">★</i>Diese Woche wichtig</span><span class="r">${pad(a.getDate())}.${pad(a.getMonth()+1)}. – ${pad(b.getDate())}.${pad(b.getMonth()+1)}.</span></h2>
+ ${h5Liste('woche',L.map(h5Wo))||'<div class="empty">Für die nächsten 7 Tage ist nichts Wichtiges eingetragen.</div>'}</div>`}
 function weekCard(){const out=[];
  for(let i=1;i<=7;i++){const d=new Date(TODAY);d.setDate(d.getDate()+i);const ds=iso(d);
-  const ev=D.events.filter(e=>e.d==ds&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),td=D.todos.filter(t=>!t.done&&t.d==ds&&t.p!=1),sd=SG().filter(s=>s.dl==ds&&s.st<7);
+  const ev=D.events.filter(e=>e.d==ds&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),td=[],   /* 0.47: To-dos stehen in „Diese Woche wichtig“ */sd=SG().filter(s=>s.dl==ds&&s.st<7);
   if(!ev.length&&!td.length&&!sd.length)continue;const sh=shift(ds),sl={früh:'Früh',spät:'Spät',frei:'frei',urlaub:'Urlaub',tag:'Tag'}[sh]||'';
   out.push(`<div class="h5day"><div class="h5d"><b>${i==1?'Morgen':WD[d.getDay()]+' '+pad(d.getDate())+'.'}</b><small class="${sh=='spät'?'sp':sh=='früh'?'fr':''}">${sl}</small></div><div class="h5dl">
    ${ev.map(e=>`<div class="h5li" data-eve="${e.id}">${e.gig?'🎤 ':e.dl?'⏰ ':'📅 '}${evTime(e)}${esc(e.t)}${e.e&&e.e!=e.d?' (bis '+fd(e.e)+')':''}</div>`).join('')}
@@ -1037,8 +1052,8 @@ setInterval(()=>{if(view!='start'||document.hidden)return;const el=$('n5tick');i
  el.classList.add('out');setTimeout(()=>{const f=F[N5tick];el.innerHTML=`<i>${f[0]}</i><span>${esc(f[1])}</span>`;el.classList.remove('out')},350)},4500);
 setInterval(()=>{if(view!='start')return;const b=document.querySelector('.h5bar');if(b)b.outerHTML=dayBar()},60000);
 function vStart(){
- $('v').innerHTML=`<div class="h5">${dayBar()}<div class="h5col">${heuteCard()}${weekCard()}${songsCard()}</div><div class="h5col">${nexusCard()}${waitCard()}</div></div>${checkinLine()}`;
- bindTodos();bindEv($('v'));bindExt();bindNexus5();
+ $('v').innerHTML=`<div class="h5">${dayBar()}<div class="h5col">${heuteCard()}${wocheCard()}${weekCard()}${songsCard()}</div><div class="h5col">${nexusCard()}${waitCard()}</div></div>${checkinLine()}`;
+ bindTodos();bindEv($('v'));bindExt();bindNexus5();bindH5Auf();
  $('h5ci').onclick=checkinSheet;
 }
 function vTodos(){
