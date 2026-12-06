@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.48 (06.12. keine doppelten To-dos mehr · Abhaken geht nicht mehr verloren)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.49 (06.12. neue To-dos landen automatisch in der passenden Gruppe)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -875,7 +875,7 @@ function vProj(){const P=D.projects||[],cnt=k=>P.filter(p=>p.st==k).length;
  document.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>projSheet(+b.dataset.pe));document.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>finishSheet(+b.dataset.pd));$('padd').onclick=()=>projSheet(0);
  document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=async()=>{const p=P.find(x=>x.id==+b.dataset.ps);try{await navigator.clipboard.writeText(startText(p));b.textContent='✓ Kopiert – in neuen Chat einfügen'}catch(e){projSheet(p.id,true)}});
  document.querySelectorAll('[data-ip]').forEach(b=>b.onclick=()=>{const x=D.ideas.splice(+b.dataset.ip,1)[0];D.projects=D.projects||[];D.projects.push({id:D.next++,t:x.t,sec:({musik:'musik',lernen:'studio',labor:'labor',finanzen:'karriere'})[x.a]||'leben',st:'idee',desc:'',next:'',where:'',since:x.d});render();save()});
- document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{const x=D.ideas.splice(+b.dataset.it,1)[0];D.todos.push({id:D.next++,t:x.t,a:x.a,p:3,d:'',done:false});render();save()});
+ document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{const x=D.ideas.splice(+b.dataset.it,1)[0];D.todos.push(withG({id:D.next++,t:x.t,a:x.a,p:3,d:'',done:false}));render();save()});
  document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{D.ideas.splice(+b.dataset.id,1);render();save()});
 }
 function finishSheet(id){const p=D.projects.find(x=>x.id==id),a=AR(PA(p));let pick=p.rate||0;
@@ -1170,7 +1170,7 @@ function vZiele(){
 }
 function vIdeen(){
  $('v').innerHTML=`<div class="card"><h2><span><i class="ico" style="--c:var(--h-todos)">💡</i>Ideen-Parkplatz</span></h2><p class="sub" style="margin:0 0 10px">Alles, was im Eingabefeld als Idee erkannt wird, landet hier. Nichts geht verloren, nichts drängelt.</p>${D.ideas.map((x,i)=>`<div class="idea"><span>${AR(x.a).i}</span><div class="t">${esc(x.t)}<br><small class="sub">${fd(x.d)}</small></div><button class="btn g s" data-it="${i}">→ To-do</button><button class="x" data-id="${i}">✕</button></div>`).join('')||'<div class="empty">Noch keine Ideen. Schreib oben z. B. „Idee: Live-Stream aus dem Studio“.</div>'}</div>`;
- document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{const x=D.ideas.splice(+b.dataset.it,1)[0];D.todos.push({id:D.next++,t:x.t,a:x.a,p:3,d:'',done:false});render();save()});
+ document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{const x=D.ideas.splice(+b.dataset.it,1)[0];D.todos.push(withG({id:D.next++,t:x.t,a:x.a,p:3,d:'',done:false}));render();save()});
  document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{D.ideas.splice(+b.dataset.id,1);render();save()});
 }
 
@@ -1189,7 +1189,7 @@ function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sle
  ${E.length?`<div class="agrp"><h4>📅 Termine</h4>${E.map(evRow).join('')}</div>`:''}`);
  $('cl').onclick=()=>{close();render()};
  document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{a.s=+b.dataset.sc;save();areaSheet(id)});
- const add=()=>{const v=$('nt').value.trim();if(!v)return;D.todos.push({id:D.next++,t:v,a:id,p:+$('np').value,d:'',done:false});save();areaSheet(id);$('nt').focus()};
+ const add=()=>{const v=$('nt').value.trim();if(!v)return;D.todos.push(withG({id:D.next++,t:v,a:id,p:+$('np').value,d:'',done:false}));save();areaSheet(id);$('nt').focus()};
  $('ntb').onclick=add;$('nt').onkeydown=e=>{if(e.key=='Enter')add()};
  document.querySelectorAll('#sh [data-done]').forEach(b=>b.onclick=()=>{const t=D.todos.find(x=>x.id==+b.dataset.done);tick(t);save();areaSheet(id)});
  document.querySelectorAll('#sh [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));bindEv($('sh'));
@@ -1201,7 +1201,7 @@ function todoSheet(id,pre){const t=id?D.todos.find(x=>x.id==id):Object.assign({i
  <label>Gruppe (optional, z. B. Mentoring)</label><input id="tgi" list="tgl" value="${esc(t.g||'')}" placeholder="Leer = einzelner Punkt"><datalist id="tgl">${[...new Set(D.todos.filter(x=>x.g).map(x=>x.g))].sort().map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
  <div style="margin-top:8px;font-size:calc(12px*var(--fs,1));color:var(--mu)">↻ Wiederkehrende To-dos springen beim Abhaken automatisch weiter und tauchen 3 Tage vor dem Termin wieder auf.</div>
  <div class="row" style="margin-top:12px">${id?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=()=>{close();render()};$('ok').onclick=()=>{t.t=$('tt').value.trim();if(!t.t)return;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;{const g=$('tgi').value.trim();if(g)t.g=g;else delete t.g}if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(t);mcAfter('todo')}close();render();save()};
+ $('cl').onclick=()=>{close();render()};$('ok').onclick=()=>{t.t=$('tt').value.trim();if(!t.t)return;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;{const g=$('tgi').value.trim();if(g)t.g=g;else delete t.g}if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(withG(t));mcAfter('todo')}close();render();save()};
  if(id)$('del').onclick=()=>{D.todos=D.todos.filter(x=>x.id!=id);close();render();save()};
 }
 function evSheet(id,pre){const e=id?D.events.find(x=>x.id==id):Object.assign({id:D.next,t:'',d:T0,a:'musik',_n:1},pre||{});
@@ -1246,10 +1246,18 @@ function fallback(t){const idea=/^idee[:\s]/i.test(t),d=guessDate(t),termin=!ide
  return{typ:idea?'idee':termin?'termin':'todo',text:t.replace(/^idee[:\s]*/i,''),bereich:guessArea(t),prio:/dringend|wichtig|asap|sofort/i.test(t)?1:2,datum:d}}
 /* 0.48: capture trägt nichts doppelt ein – steht derselbe Text schon als offenes To-do / gleicher Termin am selben Tag / gleiche Idee drin, bleibt es bei einem. */
 const capN=s=>String(s||'').replace(/\\/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+/* 0.49: Neue To-dos landen automatisch in der passenden Gruppe (Kevin, 06.12.2026: „07.12. Mentoring … Discord-RESSOURCEN“ stand neben statt in der Gruppe Mentoring).
+   1) Der Name einer vorhandenen Gruppe steht als eigenes Wort im Text (z. B. „Mentoring“, „Psychemist“) → diese Gruppe (bei mehreren die längste).
+   2) Sonst: gleicher Anfang „Xyz:“ wie ein To-do, das schon in einer Gruppe ist → diese Gruppe. Gilt nur für NEUE To-dos – eine Gruppe, die Kevin selbst entfernt, bleibt weg. */
+const grpEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function grpOf(t){const k=capN(t);if(!k)return'';const names=[...new Set(D.todos.map(x=>String(x.g||'').trim()).filter(Boolean))];let best='';
+ for(const g of names){const n=capN(g);if(n.length<3)continue;if(new RegExp('(^|[^\\p{L}\\p{N}])'+grpEsc(n)+'(?=$|[^\\p{L}\\p{N}])','u').test(k)&&n.length>capN(best).length)best=g}
+ if(best)return best;const m=k.match(/^([^:]{3,40}):/);if(m){const o=D.todos.find(x=>x.g&&capN(x.t).startsWith(m[1]+':'));if(o)return o.g}return''}
+const withG=t=>{if(!t.g){const g=grpOf(t.t);if(g)t.g=g}return t};
 function capture(t,area){const r=fallback(t);const a=area||(D.areas.some(x=>x.id==r.bereich)?r.bereich:guessArea(t)),txt=r.text||t,dt=r.datum||'';let where;const k=capN(txt);
  if(r.typ=='termin'&&dt){if(D.events.some(e=>e.d==dt&&capN(e.t)==k))where='📅 Kalender (stand schon drin)';else{D.events.push({id:D.next++,t:txt,d:dt,a,gig:!!r.gig,dl:!!r.deadline});where='📅 Kalender'}}
  else if(r.typ=='idee'){if((D.ideas||[]).some(x=>capN(x.t)==k))where='💡 Ideen (stand schon drin)';else{D.ideas.unshift({t:txt,a,d:T0});where='💡 Ideen'}}
- else{const o=D.todos.find(x=>!x.done&&capN(x.t)==k);if(o){if(!o.d&&dt)o.d=dt;where='✅ To-dos (stand schon drin)'}else{D.todos.push({id:D.next++,t:txt,a,p:+r.prio||2,d:dt,done:false});where='✅ To-dos'}}
+ else{const o=D.todos.find(x=>!x.done&&capN(x.t)==k);if(o){if(!o.d&&dt)o.d=dt;where='✅ To-dos (stand schon drin)'}else{D.todos.push(withG({id:D.next++,t:txt,a,p:+r.prio||2,d:dt,done:false}));where='✅ To-dos'}}
  return{where,a,dt}}
 async function quick(){const t=$('qi').value.trim();if(!t)return;$('qb').disabled=true;
  const {where,a,dt}=capture(t,capArea);
