@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.47 (06.12. Heute wichtig = nur heute · neu: Diese Woche wichtig)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.48 (06.12. keine doppelten To-dos mehr · Abhaken geht nicht mehr verloren)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -1244,10 +1244,12 @@ function guessDate(t){const m=t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?/);if(m)
  if(/übermorgen/i.test(t)){const d=new Date(TODAY);d.setDate(d.getDate()+2);return iso(d)}if(/morgen/i.test(t)){const d=new Date(TODAY);d.setDate(d.getDate()+1);return iso(d)}if(/heute/i.test(t))return T0;return ''}
 function fallback(t){const idea=/^idee[:\s]/i.test(t),d=guessDate(t),termin=!idea&&d&&/\b(gig|auftritt|termin|treffen|session|call|party|festival|um \d)/i.test(t);
  return{typ:idea?'idee':termin?'termin':'todo',text:t.replace(/^idee[:\s]*/i,''),bereich:guessArea(t),prio:/dringend|wichtig|asap|sofort/i.test(t)?1:2,datum:d}}
-function capture(t,area){const r=fallback(t);const a=area||(D.areas.some(x=>x.id==r.bereich)?r.bereich:guessArea(t)),txt=r.text||t,dt=r.datum||'';let where;
- if(r.typ=='termin'&&dt){D.events.push({id:D.next++,t:txt,d:dt,a,gig:!!r.gig,dl:!!r.deadline});where='📅 Kalender'}
- else if(r.typ=='idee'){D.ideas.unshift({t:txt,a,d:T0});where='💡 Ideen'}
- else{D.todos.push({id:D.next++,t:txt,a,p:+r.prio||2,d:dt,done:false});where='✅ To-dos'}
+/* 0.48: capture trägt nichts doppelt ein – steht derselbe Text schon als offenes To-do / gleicher Termin am selben Tag / gleiche Idee drin, bleibt es bei einem. */
+const capN=s=>String(s||'').replace(/\\/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+function capture(t,area){const r=fallback(t);const a=area||(D.areas.some(x=>x.id==r.bereich)?r.bereich:guessArea(t)),txt=r.text||t,dt=r.datum||'';let where;const k=capN(txt);
+ if(r.typ=='termin'&&dt){if(D.events.some(e=>e.d==dt&&capN(e.t)==k))where='📅 Kalender (stand schon drin)';else{D.events.push({id:D.next++,t:txt,d:dt,a,gig:!!r.gig,dl:!!r.deadline});where='📅 Kalender'}}
+ else if(r.typ=='idee'){if((D.ideas||[]).some(x=>capN(x.t)==k))where='💡 Ideen (stand schon drin)';else{D.ideas.unshift({t:txt,a,d:T0});where='💡 Ideen'}}
+ else{const o=D.todos.find(x=>!x.done&&capN(x.t)==k);if(o){if(!o.d&&dt)o.d=dt;where='✅ To-dos (stand schon drin)'}else{D.todos.push({id:D.next++,t:txt,a,p:+r.prio||2,d:dt,done:false});where='✅ To-dos'}}
  return{where,a,dt}}
 async function quick(){const t=$('qi').value.trim();if(!t)return;$('qb').disabled=true;
  const {where,a,dt}=capture(t,capArea);
