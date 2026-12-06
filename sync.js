@@ -340,27 +340,61 @@
     }
     return n;
   }
-  /* Abhaken aus der Cloud: Dateien „Abgehakt JJJJ-MM-TT….md“ mit Zeilen „- [x] genauer To-do-Text“.
-     Hakt nur ab, wenn genau EIN offenes, nicht wiederkehrendes To-do diesen Text hat. */
+  /* Abhaken aus der Cloud: Dateien „Abgehakt JJJJ-MM-TT….md“ mit Zeilen „- [x] #Nummer genauer To-do-Text“ (Nummer optional).
+     0.48: Mit #Nummer wird genau dieses To-do abgehakt. Ohne Nummer über den Text – auch alle offenen Doppelten mit gleichem Text.
+     Was (noch) nicht gefunden wird, geht NICHT mehr verloren: die Zeile bleibt 3 Tage in der Datei und wird bei jedem Abgleich neu versucht
+     (z. B. wenn das To-do erst über den Cloud-Eingang eines anderen Geräts ankommt). Erst danach landet sie im Protokoll als „nicht möglich“. */
   async function cloudTicks(m) {
     const fs = (await find(`name contains 'Abgehakt' and '${m.folder}' in parents and trashed=false`)).filter(f => /^Abgehakt \d{4}-\d{2}-\d{2}.*\.md$/.test(f.name));
     let n = 0;
     for (const f of fs) {
       const lines = (await download(f.id)).split(/\r?\n/).map(s => (s.match(/^\s*[-*+]\s+\[[xX]\]\s*(.+?)\s*$/) || [])[1]).filter(Boolean);
       if (!lines.length || !LOS.data || !LOS.data.todos) continue;
-      await api(DA + '/' + f.id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: J({ name: 'Erledigt – ' + f.name }) });
       const d = new Date(), p = x => String(x).padStart(2, '0'), today = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-      const ok = [], no = [], norm = s => s.replace(/\\/g, '').replace(/\s+/g, ' ').trim(); // Google Drive setzt manchmal Schrägstriche dazu
-      for (const t of lines) {
-        const hit = LOS.data.todos.filter(x => !x.done && !x.rep && norm(x.t) === norm(t));
-        if (hit.length === 1) { hit[0].done = true; hit[0].at = today; ok.push(t) } else no.push(t);
+      const ok = [], no = [];
+      for (const raw of lines) {
+        const idm = raw.match(/(?:^|\s)#(\d{1,16})\b/), t = raw.replace(/(?:^|\s)#\d{1,16}\b/, ' ').trim();
+        let hit = idm ? LOS.data.todos.filter(x => String(x.id) === idm[1] && !x.rep) : [];
+        if (!hit.length) hit = LOS.data.todos.filter(x => !x.rep && normT(x.t) === normT(t));
+        const open = hit.filter(x => !x.done);
+        if (open.length) { open.forEach(x => { x.done = true; x.at = today }); ok.push(t) }
+        else if (hit.length) ok.push(t + ' (war schon erledigt)');
+        else no.push(raw);
+      }
+      const fd = f.name.match(/(\d{4})-(\d{2})-(\d{2})/), age = fd ? (Date.now() - new Date(+fd[1], fd[2] - 1, +fd[3]).getTime()) / 864e5 : 99;
+      if (no.length && age < 3) {
+        await putFile(f.id, no.map(s => '- [x] ' + s).join('\n') + '\n', 'text/markdown');   // Rest bleibt liegen → nächster Abgleich versucht es nochmal
+      } else {
+        await api(DA + '/' + f.id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: J({ name: 'Erledigt – ' + f.name }) });
+        if (no.length) logEntry('Abhaken nicht möglich (3 Tage lang nicht gefunden): ' + no.join(' · '));
       }
       n += ok.length;
       if (ok.length) logEntry('Von Claude abgehakt: ' + ok.join(' · '));
-      if (no.length) logEntry('Abhaken nicht möglich (nicht eindeutig gefunden): ' + no.join(' · '));
       LS.set('data', clean(LOS.data));
     }
     return n;
+  }
+  /* 0.48: Doppelte offene To-dos (gleicher Text) zusammenlegen. Entstehen, wenn zwei Geräte oder ein Claude-Chat
+     denselben Eintrag gleichzeitig anlegen und jeder eine eigene Nummer vergibt. Behalten wird der älteste (kleinste Nummer);
+     ein Datum, eine höhere Prio oder eine Gruppe vom Doppelten wird übernommen, falls dem behaltenen das fehlt. */
+  function normT(s) { return String(s || '').replace(/\\/g, '').replace(/\s+/g, ' ').trim().toLowerCase() } // Google Drive setzt manchmal Schrägstriche dazu
+  function dedupTodos() {
+    const D = LOS.data; if (!D || !Array.isArray(D.todos)) return 0;
+    const keep = new Map(), drop = new Set(), gone = [];
+    for (const x of [...D.todos].sort((a, b) => (+a.id || 0) - (+b.id || 0))) {
+      if (x.done || x.rep) continue;
+      const k = normT(x.t); if (!k) continue;
+      const k0 = keep.get(k);
+      if (!k0) { keep.set(k, x); continue }
+      if (!k0.d && x.d) k0.d = x.d;
+      if (x.p && (!k0.p || x.p < k0.p)) k0.p = x.p;
+      if (!k0.g && x.g) k0.g = x.g;
+      drop.add(x); gone.push(x.t);
+    }
+    if (!drop.size) return 0;
+    D.todos = D.todos.filter(x => !drop.has(x));
+    logEntry('Doppelte To-dos zusammengelegt: ' + gone.join(' · '));
+    return drop.size;
   }
   function logEntry(text) {
     const D = LOS.data; if (!D) return; D.log = D.log || [];
@@ -666,6 +700,7 @@
         try { ch = (await inbox(m)) > 0 || ch } catch (e) { console.warn('Eingang', e) }
         try { ch = (await cloudInbox(m)) > 0 || ch } catch (e) { console.warn('Cloud-Eingang', e) }
         try { ch = (await cloudTicks(m)) > 0 || ch } catch (e) { console.warn('Abhaken', e) }
+        try { ch = (dedupTodos() > 0) || ch } catch (e) { console.warn('Doppelte', e) }
         try { ch = (await cloudMailCheck(m)) > 0 || ch } catch (e) { console.warn('Mail-Check', e) }
         try { ch = (await kzPull(m)) || ch } catch (e) { console.warn('Kanal-Zentrale', e) }
         // Abos/Kündigungen erst NACH dem Zusammenführen eintragen (frischer Stand → keine doppelten Einträge von zwei Geräten)
