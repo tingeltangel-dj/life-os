@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.49 (06.12. neue To-dos landen automatisch in der passenden Gruppe)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.50 (07.12. Gruppen stehen in jeder Prio-Spalte – nur mit den Punkten dieser Prio)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -903,17 +903,17 @@ function projSheet(id,showStart){D.projects=D.projects||[];const p=id?D.projects
 
 /* ---------- Views ---------- */
 /* 0.33 To-do-Gruppen: To-dos mit gleichem Feld g werden zu einem aufklappbaren Punkt (Kevin, 02.12.2026).
-   Die Gruppe steht in der Spalte ihres wichtigsten To-dos und zeigt alle offenen Unterpunkte. Startet zugeklappt. */
+   0.50 (Kevin, 07.12.2026): Die Gruppe steht in JEDER Prio-Spalte, in der sie offene To-dos hat, dort nur mit den To-dos dieser Prio. Ist der letzte hohe abgehakt, verschwindet sie unter Hoch, bleibt aber unter Mittel/Niedrig. Startet zugeklappt. */
 const TGK='los-tgfold';let tgOpen={};try{tgOpen=JSON.parse(localStorage.getItem(TGK)||'{}')||{}}catch(e){}
 const tgSave=()=>{try{localStorage.setItem(TGK,JSON.stringify(tgOpen))}catch(e){}};
 const tdSort=(a,b)=>(a.d||'9').localeCompare(b.d||'9');
 function tgCols(L){const G={},cols={1:[],2:[],3:[]};
  L.forEach(t=>{const g=(t.g||'').trim();if(g){(G[g]=G[g]||[]).push(t)}else cols[t.p]&&cols[t.p].push({t,k:t.d||'9'})});
- Object.entries(G).forEach(([g,M])=>{if(M.length<2){cols[M[0].p].push({t:M[0],k:M[0].d||'9'});return}M.sort((a,b)=>a.p-b.p||tdSort(a,b));const p=M[0].p,k=M.map(x=>x.d||'9').sort()[0];cols[p].push({g,M,k})});
+ Object.entries(G).forEach(([g,M])=>{if(M.length<2){cols[M[0].p].push({t:M[0],k:M[0].d||'9'});return}[1,2,3].forEach(p=>{const N=M.filter(x=>x.p==p).sort(tdSort);if(N.length)cols[p].push({g,M:N,k:N[0].d||'9',key:g+'@'+p})})});
  [1,2,3].forEach(p=>cols[p].sort((a,b)=>a.k.localeCompare(b.k)||(a.g?0:1)-(b.g?0:1)));return cols}
 function tgRow(e){if(!e.g)return todoRow(e.t).replace('class="item','class="tc item');
- const on=!!tgOpen[e.g],a=AR(e.M[0].a),nd=e.k!='9'?e.k:'',dd=nd?days(nd):null;
- return `<div class="tdg ${on?'on':''}"><button class="tdgh" data-tg="${esc(e.g)}"><span class="tdga">${on?'▾':'▸'}</span><span class="t">${esc(e.g)}<small><span class="chip">${e.M.length} Punkte</span><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${nd?`<span class="chip" style="${dd<0?'color:var(--red)':dd<=1?'color:var(--cy)':''}">nächstes: ${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(nd):fd(nd)}</span>`:''}</small></span></button>${on?`<div class="tdgb">${e.M.map(t=>todoRow(t,false).replace('class="item','class="tc item')).join('')}</div>`:''}</div>`}
+ const on=!!tgOpen[e.key],a=AR(e.M[0].a),nd=e.k!='9'?e.k:'',dd=nd?days(nd):null;
+ return `<div class="tdg ${on?'on':''}"><button class="tdgh" data-tg="${esc(e.key)}"><span class="tdga">${on?'▾':'▸'}</span><span class="t">${esc(e.g)}<small><span class="chip">${e.M.length} ${e.M.length==1?'Punkt':'Punkte'}</span><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${nd?`<span class="chip" style="${dd<0?'color:var(--red)':dd<=1?'color:var(--cy)':''}">nächstes: ${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(nd):fd(nd)}</span>`:''}</small></span></button>${on?`<div class="tdgb">${e.M.map(t=>todoRow(t,false).replace('class="item','class="tc item')).join('')}</div>`:''}</div>`}
 function bindTg(root=document){root.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const g=b.dataset.tg;tgOpen[g]=!tgOpen[g];if(!tgOpen[g])delete tgOpen[g];tgSave();render()})}
 function todoRow(t,showArea=true){const a=AR(t.a),dd=t.d?days(t.d):null;
  return `<div class="item ${t.done?'done':''}"><button class="ck ${t.done?'on':''}" data-done="${t.id}">${t.done?'✓':''}</button><div class="t">${esc(t.t)}<small>${showArea?`<span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>`:''}${t.rep?`<span class="chip" style="color:var(--amb)">↻ ${REP[t.rep][0]}</span>`:''}${t.d?`<span class="chip" style="${dd<0&&!t.done?'color:var(--red)':dd<=1?'color:var(--cy)':''}">${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(t.d):fd(t.d)}</span>`:''}</small></div><button class="x" data-ed="${t.id}">✎</button></div>`}
