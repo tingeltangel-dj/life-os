@@ -301,7 +301,6 @@
     if (!r.wait) LS.set('detmod', me.modifiedTime);   // noch nicht da gewesene To-dos beim nächsten Abgleich nochmal versuchen
     return r.n > 0;
   }
-  LOS.detApply = detApply;
 
   /* ---------- Notizen für Obsidian ---------- */
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h };
@@ -813,6 +812,6 @@
     cfg: CFG, data: LS.get('data', null), hooks: null, started: false,
     changed, sync, login, trySilent, logout, badge, panel, gmailMarkRead, queueRead, setStatus,
     mailHub, gmailThread, mailTexts, mailCache: () => { if (!mhMem) { const h = LS.get('mhub', null); if (h && h.ver === 3) mhMem = h } return mhMem }, gmailOpenRead, _parseMailNote: parseMailNote,
-    _merge3: merge3, _eq: eq, hasTok, kzFile, kz: () => kzData
+    _merge3: merge3, _eq: eq, hasTok, kzFile, kz: () => kzData, detApply
   };
 })();
