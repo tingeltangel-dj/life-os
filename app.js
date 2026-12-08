@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.53 (08.12. Startfehler behoben – App blieb schwarz)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.54 (08.12. Untere Leiste: Heute groß in der Mitte, Kalender dazu, Sagen-Knopf raus)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -91,7 +91,7 @@ function render(){migrate();SG().forEach(x=>{if(x.st==0){x.st=1;if(x.checks){del
  <button class="sync" id="cld">${LOS.badge()}</button><button class="ava" id="dsg" title="Design & Farben">KE</button></header>
  ${hero}<div id="v" class="mt"></div><div class="ver">Life OS · Version ${APPV}</div></div>
  ${tab5(cur)}`;
- $('tbsay').onclick=sayStart;$('tbmore').onclick=()=>moreSheet(cnt);
+ $('tbmore').onclick=()=>moreSheet(cnt);
  $('dsg').onclick=designSheet;$('sdsg').onclick=designSheet;$('cld').onclick=()=>LOS.panel();$('scld').onclick=()=>LOS.panel();$('sshift').onclick=()=>{location.hash='#kalender'};
  if($('hrev'))$('hrev').onclick=reviewSheet;if($('hcap'))$('hcap').onclick=()=>{$('qi').focus()};
  if($('qi')){$('qb').onclick=quick;$('qi').onkeydown=e=>{if(e.key=='Enter')quick();if(e.key=='Escape')e.target.blur()}}
@@ -1135,11 +1135,11 @@ function bindOver(){const v=$('v'),get=id=>D.todos.find(x=>x.id==+id);
  v.querySelectorAll('[data-odmo]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=get(b.dataset.odmo),id=t.id,old=t.d,m=new Date(TODAY);m.setDate(m.getDate()+1);t.d=iso(m);render();save();undoBar('Auf morgen geschoben',()=>{const x=D.todos.find(y=>y.id==id);if(x){x.d=old;render();save()}})});
  v.querySelectorAll('[data-odweg]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=get(b.dataset.odweg),i=D.todos.indexOf(t);if(i<0)return;D.todos.splice(i,1);render();save();
   undoBar('Entfernt: '+t.t,()=>{if(!D.todos.some(y=>y.id==t.id))D.todos.splice(Math.min(i,D.todos.length),0,t);render();save()})})}
-/* ---------- Untere Leiste am Handy: Heute · To-dos · Sagen · Musik · Mehr ---------- */
+/* ---------- Untere Leiste am Handy: To-dos · Kalender · Heute (groß, Mitte) · Musik · Mehr – Sagen-Knopf raus (Kevin 08.12.: doppelt mit Capture) ---------- */
 const IC5={mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>'};
-const MORE5=[['kalender','Kalender'],['finanzen','Finanzen'],['mails','Mails'],['projekte','Projekte'],['programme','Programme']];
+const MORE5=[['finanzen','Finanzen'],['mails','Mails'],['projekte','Projekte'],['programme','Programme']];
 function tab5(cur){const mo=MORE5.some(x=>x[0]==cur)||cur=='ideen';const a=(h,l)=>`<a href="#${h}" class="${cur==h?'on':''}"><i>${IC[h]}</i><span>${l}</span></a>`;
- return `<nav class="tabbar t5">${a('start','Heute')}${a('todos','To-dos')}<a href="javascript:void 0" id="tbsay" class="say"><i>${IC5.mic}</i><span>Sagen</span></a>${a('musik','Musik')}<a href="javascript:void 0" id="tbmore" class="${mo?'on':''}"><i>${IC5.more}</i><span>Mehr</span></a></nav>`}
+ return `<nav class="tabbar t5">${a('todos','To-dos')}${a('kalender','Kalender')}<a href="#start" class="say${cur=='start'?' on':''}"><i>${IC.start}</i><span>Heute</span></a>${a('musik','Musik')}<a href="javascript:void 0" id="tbmore" class="${mo?'on':''}"><i>${IC5.more}</i><span>Mehr</span></a></nav>`}
 function moreSheet(cnt){sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">Mehr</b><button class="x" id="cl">✕</button></div>
  <div class="mgrid">${MORE5.map(([k,l])=>`<a class="mtile" href="#${k}"><i>${IC[k]}</i><b>${l}</b>${cnt&&cnt[k]?`<em>${cnt[k]}</em>`:''}</a>`).join('')}<a class="mtile" href="javascript:void 0" id="mdsg"><i>${IC.design}</i><b>Design</b></a><a class="mtile" href="javascript:void 0" id="mcld"><i>${IC.cloud}</i><b>Vault &amp; Sync</b></a></div>`);
  $('cl').onclick=close;document.querySelectorAll('#sh .mtile[href^="#"]').forEach(x=>x.addEventListener('click',close));$('mdsg').onclick=designSheet;$('mcld').onclick=()=>{close();LOS.panel()}}

@@ -603,7 +603,7 @@ textarea.kzlang{height:calc(240px*var(--fs,1));line-height:1.45;font-size:calc(1
 @media(min-width:901px){.undo{bottom:24px}}
 .tabbar.t5 a{min-width:0}.tabbar.t5 a i{display:grid;place-items:center}
 .tabbar.t5 a.say i{width:44px;height:44px;margin-top:-18px;border-radius:50%;background:var(--p1);color:#fff;box-shadow:0 4px 18px color-mix(in srgb,var(--p1) 45%,transparent)}
-.tabbar.t5 a.say i svg{width:21px;height:21px}
+.tabbar.t5 a.say i svg{width:21px;height:21px;stroke:#fff}.tabbar.t5 a.say.on{background:none}.tabbar.t5 a.say.on span{color:var(--tx)}
 .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .mtile{display:flex;align-items:center;gap:10px;padding:13px 12px;border-radius:12px;background:var(--item);border:1px solid var(--line);color:var(--tx);text-decoration:none;font-size:calc(14px*var(--fs,1))}
 .mtile i{width:20px;height:20px;display:grid;flex:none}.mtile em{margin-left:auto;font-style:normal;font-size:calc(11px*var(--fs,1));color:var(--p1);font-weight:700}
@@ -631,7 +631,7 @@ textarea.kzlang{height:calc(240px*var(--fs,1));line-height:1.45;font-size:calc(1
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
   function start(){if(LOS.started)return;LOS.started=true;document.getElementById('gate').style.display='none';
-    var s=document.createElement('script');s.src="app.js?v=53";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
+    var s=document.createElement('script');s.src="app.js?v=54";s.onload=function(){Promise.resolve(LOS.sync({mails:true})).catch(function(){}).finally(function(){window.migrateSkin&&migrateSkin()})};document.body.appendChild(s)}
   if(LOS.trySilent&&LOS.trySilent())return;
   if(LOS.data){start();return}
   var g=document.getElementById('gate'),m=document.getElementById('gmsg');g.style.display='flex';
