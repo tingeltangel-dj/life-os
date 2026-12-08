@@ -1066,9 +1066,10 @@ function bucket(t){if(!t.d)return t.p==1?'woche':'irgendwann';const dd=days(t.d)
 function k3Cands(){const o=open(),out=[];
  o.filter(t=>t.d&&days(t.d)<0).sort(pSort).forEach(t=>out.push({k:'t'+t.id,t}));
  o.filter(t=>t.d&&days(t.d)==0).sort(pSort).forEach(t=>out.push({k:'t'+t.id,t}));
- const s=SG().filter(x=>sFoc(x)&&x.st<7).sort(sSort)[0],n=s&&sNext(s);if(n)out.push({k:'s'+s.id,s,n});
+ const s=SG().filter(x=>sFoc(x)&&x.st<7&&x.prio==1).sort(sSort)[0],n=s&&sNext(s);if(n)out.push({k:'s'+s.id,s,n});
  return out}
-function k3List(){const st=k3State(),C=k3Cands().filter(c=>!st.skip.includes(c.k));return{top:C.slice(0,3),rest:Math.max(0,C.length-3)}}
+function k3List(){const st=k3State(),A=k3Cands(),C=[...A.filter(c=>!st.skip.includes(c.k)),...st.skip.map(k=>A.find(c=>c.k==k)).filter(Boolean)];return{top:C.slice(0,3),rest:Math.max(0,C.length-3)}}   // getauschte Punkte rutschen ans Ende, nicht weg (Prüfer 08.12.)
+const stepN=z=>String(z||'').replace(/^\s*(\d+[.)]|[-•*]|☐|☑)\s*/,'').trim();
 const stepChip=t=>{const S=t.s||[];return S.length?`☑ ${S.filter(x=>x.d).length}/${S.length}`:''};
 function k3Row(c,swap){const sw=swap?`<button class="k3sw" data-k3sw="${c.k}" title="Gegen den nächsten tauschen" aria-label="Tauschen">⇄</button>`:'';
  if(c.s){const s=c.s,hasT=(s.todos||[]).some(x=>!x.d);
@@ -1092,10 +1093,15 @@ function heuteKal(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST
 function claudeLine(){let run=[];try{const K=KZ(),C=K.claude||{},I=K.ideen||[];run=Object.entries(C).filter(([,x])=>x&&(x.status=='laeuft'||x.status=='start')).map(([id])=>{const i=I.find(x=>x.id==id);return '🎬 '+(i?i.titel:id)})}catch(e){}
  const L=[...D.todos.filter(t=>t.ho&&days(t.ho)>=-3).map(t=>t.cl||t.t),...run];const lg=(D.log||[])[0];
  return `<button class="h5ci" id="h5ci"><i>⌁</i><span>${L.length?'Claude ist dran: '+esc(L.slice(0,2).join(' · '))+(L.length>2?' · +'+(L.length-2):''):'Claude ist gerade an nichts dran'+(lg?' · letzter Check-in '+fdt(lg.at):'')}</span><em>Ansehen ›</em></button>`}
+function claudeSheet(){let run=[];try{const K=KZ(),C=K.claude||{},I=K.ideen||[];run=Object.entries(C).filter(([,x])=>x&&(x.status=='laeuft'||x.status=='start')).map(([id])=>{const i=I.find(x=>x.id==id);return i?i.titel:id})}catch(e){}
+ const H=D.todos.filter(t=>t.ho&&days(t.ho)>=-7).sort((a,b)=>b.ho.localeCompare(a.ho));
+ sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">⌁ Claude ist dran</b><button class="x" id="cl">✕</button></div>
+ <div class="stl">${H.map(t=>`<div class="stp"><span><b>${esc(t.cl||'deinen Teil übernehmen')}</b><br><small class="sayh" style="margin:0">nach „${esc(t.t)}“ · übergeben ${fd(t.ho)}</small></span></div>`).join('')}${run.map(x=>`<div class="stp"><span>🎬 Video wird gedreht: ${esc(x)}</span></div>`).join('')}${!H.length&&!run.length?'<div class="empty">Gerade hast du Claude nichts übergeben.</div>':''}</div>
+ <button class="btn w" id="clci" style="width:100%">Check-ins mit Claude ansehen</button>`);$('cl').onclick=close;$('clci').onclick=checkinSheet}
 function bindK3(){const v=$('v');
- v.querySelectorAll('[data-k3sw]').forEach(b=>b.onclick=e=>{e.stopPropagation();const st=k3State();st.skip.push(b.dataset.k3sw);k3Save(st);render()});
- v.querySelectorAll('[data-k3song]').forEach(b=>b.onclick=e=>{e.stopPropagation();const s=SG().find(x=>x.id==+b.dataset.k3song),td=s&&(s.todos||[]).find(x=>!x.d);if(!td)return;td.d=true;render();save();
-  undoBar('Song-Schritt erledigt: '+td.t,()=>{td.d=false;render();save()})});
+ v.querySelectorAll('[data-k3sw]').forEach(b=>b.onclick=e=>{e.stopPropagation();const st=k3State(),k=b.dataset.k3sw;st.skip=st.skip.filter(x=>x!=k);st.skip.push(k);k3Save(st);render()});
+ v.querySelectorAll('[data-k3song]').forEach(b=>b.onclick=e=>{e.stopPropagation();const s=SG().find(x=>x.id==+b.dataset.k3song),td=s&&(s.todos||[]).find(x=>!x.d);if(!td)return;td.d=true;const sid=s.id,tt=td.t;render();save();
+  undoBar('Song-Schritt erledigt: '+tt,()=>{const s2=SG().find(x=>x.id==sid),t2=s2&&(s2.todos||[]).find(x=>x.t==tt&&x.d);if(t2){t2.d=false;render();save()}})});
  bindSwipe(v)}
 /* Wischen nach rechts = abhaken (Handy) */
 function bindSwipe(root){root.querySelectorAll('.swp').forEach(r=>{let x0=null,y0=0,dx=0;
@@ -1108,11 +1114,12 @@ function undoBar(msg,fn){let u=$('undo');if(u)u.remove();u=document.createElemen
  u.innerHTML=`<span>${esc(msg)}</span>${fn?'<button type="button">Rückgängig</button>':''}`;document.body.appendChild(u);
  if(fn)u.querySelector('button').onclick=()=>{u.remove();fn()};setTimeout(()=>{if(u.isConnected)u.remove()},7000)}
 /* Abhaken mit Rückgängig (nicht bei wiederkehrenden, die springen weiter) */
-function tickU(t){if(!t)return;const was=t.done,rep=!!t.rep;tick(t);render();save();if(!was&&!rep)undoBar('✓ Erledigt: '+t.t,()=>{t.done=false;delete t.at;render();save()})}
+function tickU(t){if(!t)return;const id=t.id,was=t.done,rep=!!t.rep,old={d:t.d,last:t.last};tick(t);render();save();if(was)return;   // beim Rückgängig neu nachschlagen – ein Abgleich kann die Objekte ersetzen (Prüfer 08.12.)
+ undoBar((rep?'↻ Weiter auf '+fd(t.d)+': ':'✓ Erledigt: ')+t.t,()=>{const x=D.todos.find(y=>y.id==id);if(!x)return;if(rep){x.d=old.d;if(old.last)x.last=old.last;else delete x.last}else{x.done=false;delete x.at}render();save()})}
 /* ---------- To-dos: Heute / Woche / Irgendwann ---------- */
 function tdRow(t,showG=true){const dd=t.d?days(t.d):null,od=dd!=null&&dd<0,ch=stepChip(t);
  return `<div class="item swp k5r ${od?'od':''}"><button class="ck" data-done="${t.id}" aria-label="Erledigt"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span><small>${t.d?`<span class="chip" style="${od?'color:var(--red)':dd<=1?'color:var(--cy)':''}">${dd==0?'heute':dd==1?'morgen':od?'überfällig · '+fd(t.d):fd(t.d)}</span>`:''}${t.rep?`<span class="chip" style="color:var(--amb)">↻ ${REP[t.rep][0]}</span>`:''}${showG&&t.g?`<span class="chip">${esc(t.g)}</span>`:''}${ch?`<span class="chip">${ch}</span>`:''}${t.cl?'<span class="chip" style="color:var(--cy)">→ dann Claude</span>':''}</small>
- ${od?`<div class="odb"><button type="button" data-odok="${t.id}">✓ Erledigt</button><button type="button" data-odmo="${t.id}">→ Morgen</button><button type="button" data-odweg="${t.id}">✕ Weg</button></div>`:''}</div><button class="x" data-ed="${t.id}" aria-label="Bearbeiten">✎</button></div>`}
+ ${od?`<div class="odb">${t.rep?'':`<button type="button" data-odok="${t.id}">✓ Erledigt</button>`}<button type="button" data-odmo="${t.id}">→ Morgen</button>${t.rep?`<button type="button" data-odok="${t.id}">↻ Überspringen</button>`:`<button type="button" data-odweg="${t.id}">✕ Weg</button>`}</div>`:''}</div><button class="x" data-ed="${t.id}" aria-label="Bearbeiten">✎</button></div>`}
 function tdGrouped(L){const S=[...L].sort((a,b)=>(a.g?1:0)-(b.g?1:0)||String(a.g||'').localeCompare(String(b.g||''),'de')||pSort(a,b));let cur=null,out='';
  S.forEach(t=>{const g=t.g||'';if(g!==cur){cur=g;out+=`<div class="k5g">${g?esc(g):'Einzelne Punkte'}</div>`}out+=tdRow(t,false)});return out}
 function weekEvs(){const out=[];
@@ -1125,9 +1132,9 @@ function weekEvs(){const out=[];
  return out.length?`<div class="k5g">Termine der nächsten 7 Tage</div>${out.join('')}`:''}
 function bindOver(){const v=$('v'),get=id=>D.todos.find(x=>x.id==+id);
  v.querySelectorAll('[data-odok]').forEach(b=>b.onclick=e=>{e.stopPropagation();tickU(get(b.dataset.odok))});
- v.querySelectorAll('[data-odmo]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=get(b.dataset.odmo),old=t.d,m=new Date(TODAY);m.setDate(m.getDate()+1);t.d=iso(m);render();save();undoBar('Auf morgen geschoben',()=>{t.d=old;render();save()})});
+ v.querySelectorAll('[data-odmo]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=get(b.dataset.odmo),id=t.id,old=t.d,m=new Date(TODAY);m.setDate(m.getDate()+1);t.d=iso(m);render();save();undoBar('Auf morgen geschoben',()=>{const x=D.todos.find(y=>y.id==id);if(x){x.d=old;render();save()}})});
  v.querySelectorAll('[data-odweg]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=get(b.dataset.odweg),i=D.todos.indexOf(t);if(i<0)return;D.todos.splice(i,1);render();save();
-  undoBar('Entfernt: '+t.t,()=>{D.todos.splice(Math.min(i,D.todos.length),0,t);render();save()})})}
+  undoBar('Entfernt: '+t.t,()=>{if(!D.todos.some(y=>y.id==t.id))D.todos.splice(Math.min(i,D.todos.length),0,t);render();save()})})}
 /* ---------- Untere Leiste am Handy: Heute · To-dos · Sagen · Musik · Mehr ---------- */
 const IC5={mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>'};
 const MORE5=[['kalender','Kalender'],['finanzen','Finanzen'],['mails','Mails'],['projekte','Projekte'],['programme','Programme']];
@@ -1148,16 +1155,26 @@ function sayStart(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
  $('cl').onclick=()=>{fin='';try{r.abort()}catch(e){}sayRec=null;close()};$('sayok').onclick=stop;$('saytx').onclick=()=>{fin='';try{r.abort()}catch(e){}sayRec=null;close();sayType()};
  r.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;fin=s;const l=$('sayl');if(l)l.textContent=s};
  r.onerror=e=>{fin='';sayRec=null;const l=$('sayl');if(l)l.textContent=e.error=='not-allowed'||e.error=='service-not-allowed'?'Kein Zugriff aufs Mikro. Tipp auf „Lieber tippen“ und nimm das Mikro der Tastatur.':'Nichts verstanden – schließen und nochmal tippen.'};
- r.onend=()=>{sayRec=null;const t=fin.trim();if(t){close();sayDo(t)}};
+ r.onend=()=>{sayRec=null;const t=fin.trim(),live=$('sayl')&&$('ov').classList.contains('on');   // Blatt weggetippt → nichts eintragen (Prüfer 08.12.)
+  if(!live)return;if(t){close();sayDo(t)}else{const l=$('sayl');if(l&&/Ich höre zu/.test(l.textContent))l.textContent='Nichts verstanden – schließen und nochmal tippen.';$('sayok').onclick=close}};
  try{r.start()}catch(e){sayRec=null;close();sayType()}}
 function sayType(){sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">🎤 Sagen oder tippen</b><button class="x" id="cl">✕</button></div>
  <input id="sayi" placeholder="Tipp hier – oder nimm das Mikro der Tastatur" autocomplete="off"><small class="sayh">Zum Beispiel: „Morgen Rico schreiben“ · „Termin 12.12. 14 Uhr Studio“ · „Bremen nachfragen erledigt“</small>
  <div class="row" style="margin-top:12px"><span></span><button class="btn" id="sayok">Eintragen</button></div>`);
  const go=()=>{const t=$('sayi').value.trim();if(!t)return;close();sayDo(t)};$('cl').onclick=close;$('sayok').onclick=go;$('sayi').onkeydown=e=>{if(e.key=='Enter')go()};setTimeout(()=>$('sayi').focus(),60)}
-function bestTodo(q){const w=capN(q).replace(/[.,!?]/g,'').split(' ').filter(x=>x.length>2&&!/^(das|die|der|ist|und|mit|für|von|bei|habe|hab)$/.test(x));if(!w.length)return null;
- let best=null,bs=0;open().forEach(t=>{const tw=capN(t.t);const s=w.filter(x=>tw.includes(x)).length/w.length;if(s>bs){bs=s;best=t}});return bs>=.6?best:null}
+const SAYSTOP=/^(das|die|der|den|dem|ist|und|mit|für|von|bei|habe|hab|ich|ein|eine|einen|zu|im|in|am|an|auf|wegen|schon|jetzt|noch|mal)$/;
+const sayWords=q=>capN(q).replace(/[^\p{L}\p{N} ]+/gu,' ').split(' ').filter(x=>x.length>2&&!SAYSTOP.test(x));
+/* Passendes To-do zu „… erledigt“: ganze Wörter, und nur wenn eindeutig. Sonst Auswahl (Prüfer 08.12.: „Mix fertig“ traf „gemixten“) */
+function sayMatch(q){const w=sayWords(q);if(!w.length)return[];
+ return open().map(t=>{const tw=new Set(sayWords(t.t));const n=w.filter(x=>tw.has(x)).length;return{t,s:n/w.length,n}}).filter(x=>x.n>0).sort((a,b)=>b.s-a.s||b.n-a.n)}
 function sayDo(t){const m=t.match(/^(.+?)\s+(?:ist\s+|sind\s+|hab\s+ich\s+|habe\s+ich\s+)?(?:erledigt|fertig|gemacht|abgehakt)[.!]?$/i);
- if(m){const hit=bestTodo(m[1]);if(hit){tickU(hit);return}}
+ if(m){const M=sayMatch(m[1]),a=M[0],b=M[1];
+  if(a&&a.s>=.6&&a.n>=Math.min(2,sayWords(m[1]).length)&&(!b||a.s-b.s>=.25))return tickU(a.t);
+  const C=M.filter(x=>x.s>=.34).slice(0,3);
+  if(!C.length)return undoBar('Kein passendes To-do gefunden: „'+m[1]+'“');
+  sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">Welches ist erledigt?</b><button class="x" id="cl">✕</button></div><small class="sayh">Du hast gesagt: „${esc(t)}“</small>
+  <div class="stl">${C.map(x=>`<button class="stp sayc" data-sayc="${x.t.id}"><span>${esc(x.t.t)}</span></button>`).join('')}</div>`);
+  $('cl').onclick=close;document.querySelectorAll('#sh [data-sayc]').forEach(x=>x.onclick=()=>{close();tickU(D.todos.find(y=>y.id==+x.dataset.sayc))});return}
  const {where,a,dt}=capture(t,null);render();save();undoBar(`Eingetragen in ${where.replace(/^\S+\s/,'')} · ${AR(a).n}${dt?' · '+fd(dt):''}: ${t}`)}
 /* ---------- Schritte-Knopf im To-do: Start-Text für Claude kopieren + abhaken ---------- */
 function handText(t){return `Ich habe T${t.id} erledigt: ${t.t}. Mach jetzt deinen Teil${t.cl?': '+t.cl:'.'}`}
@@ -1170,7 +1187,7 @@ function handOff(t){const txt=handText(t);const show=ok=>{sheet(`<div class="row
 function vStart(){
  $('v').innerHTML=`<div class="h5 k5">${dayBar()}<div class="h5col">${k3Card()}${okCard()}${heuteKal()}${songsCard()}</div><div class="h5col">${waitCard()}${nexusCard().replace('style="order:2"','style="order:6"')}</div></div>${claudeLine()}`;
  bindTodos();bindEv($('v'));bindExt();bindNexus5();bindK3();
- $('h5ci').onclick=checkinSheet;
+ $('h5ci').onclick=claudeSheet;
 }
 function vTodos(){
  const o=open(),B={heute:[],woche:[],irgendwann:[]};o.forEach(t=>B[bucket(t)].push(t));
@@ -1326,12 +1343,13 @@ function todoSheet(id,pre){const t=id?D.todos.find(x=>x.id==id):Object.assign({i
  <label>Danach macht Claude (optional)</label><input id="tcl" value="${esc(t.cl||'')}" placeholder="z. B. Master-Abgleich umstellen">
  <div style="margin-top:8px;font-size:calc(12px*var(--fs,1));color:var(--mu)">↻ Wiederkehrende To-dos springen beim Abhaken automatisch weiter und tauchen 3 Tage vor dem Termin wieder auf.</div>
  <div class="row" style="margin-top:12px">${id?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=()=>{close();render()};$('ok').onclick=()=>{t.t=$('tt').value.trim();if(!t.t)return;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;{const g=$('tgi').value.trim();if(g)t.g=g;else delete t.g}
-  {const x=$('tx').value.trim();if(x)t.x=x;else delete t.x;const L=$('tsx').value.split('\n').map(z=>z.replace(/^\s*(\d+[.)]|[-•*]|☐)\s*/,'').trim()).filter(Boolean),old=t.s||[];if(L.length)t.s=L.map(z=>{const o=old.find(y=>y.t==z);return{t:z,d:!!(o&&o.d)}});else delete t.s;const c=$('tcl').value.trim();if(c)t.cl=c;else delete t.cl}
-  if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(withG(t));mcAfter('todo')}close();render();save()};
+ $('cl').onclick=()=>{close();render()};const tsx0=$('tsx').value;const formApply=()=>{t.t=$('tt').value.trim();if(!t.t)return false;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;{const g=$('tgi').value.trim();if(g)t.g=g;else delete t.g}
+  {const x=$('tx').value.trim();if(x)t.x=x;else delete t.x;if($('tsx').value!==tsx0){const L=$('tsx').value.split('\n').map(stepN).filter(Boolean),old=t.s||[];if(L.length)t.s=L.map(z=>{const o=old.find(y=>stepN(y.t)==z);return{t:z,d:!!(o&&o.d)}});else delete t.s}const c=$('tcl').value.trim();if(c)t.cl=c;else delete t.cl}
+  if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(withG(t));mcAfter('todo')}return true};
+ $('ok').onclick=()=>{if(!formApply())return;close();render();save()};
  if(id)$('del').onclick=()=>{D.todos=D.todos.filter(x=>x.id!=id);close();render();save()};
  document.querySelectorAll('#sh [data-stp]').forEach(c=>c.onchange=()=>{const x=t.s&&t.s[+c.dataset.stp];if(!x)return;x.d=c.checked;c.closest('.stp').classList.toggle('on',c.checked);save()});
- if($('hand'))$('hand').onclick=()=>handOff(t);
+ if($('hand'))$('hand').onclick=()=>{if(formApply())handOff(t)};   // Änderungen im Formular erst übernehmen (Prüfer 08.12.)
 }
 function evSheet(id,pre){const e=id?D.events.find(x=>x.id==id):Object.assign({id:D.next,t:'',d:T0,a:'musik',_n:1},pre||{});
  sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${id?'Termin bearbeiten':'Neuer Termin'}</b><button class="x" id="cl">✕</button></div>

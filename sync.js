@@ -389,6 +389,7 @@
       if (!k0.d && x.d) k0.d = x.d;
       if (x.p && (!k0.p || x.p < k0.p)) k0.p = x.p;
       if (!k0.g && x.g) k0.g = x.g;
+      for (const f of ['x', 's', 'cl', 'ho']) if (k0[f] == null && x[f] != null) k0[f] = x[f];   // 0.51: Details, Schritte, Claude-Teil mitnehmen
       drop.add(x); gone.push(x.t);
     }
     if (!drop.size) return 0;

@@ -615,6 +615,8 @@ textarea.kzlang{height:calc(240px*var(--fs,1));line-height:1.45;font-size:calc(1
 #sh .stp input{width:18px;height:18px;min-width:18px;padding:0;flex:none;margin:1px 0 0;accent-color:var(--cy)}.stp.on span{text-decoration:line-through;color:var(--mu)}
 .tdx{margin:10px 0 4px;padding:10px 12px;border-radius:10px;background:var(--item);font-size:calc(13px*var(--fs,1));white-space:pre-wrap;line-height:1.45}
 .btn.hand{width:100%;margin:6px 0 4px}.lhint{font-weight:400;color:var(--mu);font-size:calc(11px*var(--fs,1))}
+.k3row .tx,.k5r .tx,.stp span,.tdx,.undo span{overflow-wrap:anywhere}
+.sayc{width:100%;text-align:left;border:1px solid var(--line);color:var(--tx);font:inherit}
 @media(max-width:900px){.k5{gap:10px}.k5+.h5ci{margin-bottom:90px}}
 </style></head><body>
 <canvas id="stars"></canvas><div class="floor"></div>
@@ -624,7 +626,7 @@ textarea.kzlang{height:calc(240px*var(--fs,1));line-height:1.45;font-size:calc(1
 <p>Melde dich mit deinem Google-Konto an. Danach holt die App alles aus deinem Kevin-Vault und hält es dort aktuell.</p>
 <button id="gbtn">Mit Google verbinden</button><small id="gmsg"></small></div></div>
 <script src="config.js?v=32"></script>
-<script src="sync.js?v=48"></script>
+<script src="sync.js?v=49"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){var hadSW=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(function(r){r.update&&r.update()}).catch(()=>{}));document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible')navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})})}
