@@ -270,6 +270,39 @@
     })().catch(e => { delete kzMem[name]; if (e.status === 404) kzForget(); throw e });
   }
 
+  /* ---------- 0.52 Claude-Details (08.12.2026): Details, Schritte und Claudes Teil für To-dos ----------
+     Die Zentrale kann bei To-dos nur Titel/Datum/Prio/Gruppe ändern. Claude legt darum „Life OS/Claude-Details.json“ an:
+     {"v":"…","todos":{"<id>":{"x":"Details","s":["Schritt 1","Schritt 2"],"cl":"was Claude danach macht"}}}
+     Die App übernimmt jeden Eintrag genau einmal pro Version (merkt sich das in life-os.json → detv), danach gilt, was Kevin ändert. */
+  function detApply(D, d) {
+    if (!D || !Array.isArray(D.todos) || !d || typeof d.todos !== 'object') return { n: 0, wait: 0 };
+    const v = String(d.v || ''), done = D.detv = (D.detv && typeof D.detv === 'object') ? D.detv : {};
+    let n = 0, wait = 0;
+    for (const [id, e] of Object.entries(d.todos)) {
+      if (!e || typeof e !== 'object' || done[id] === v) continue;
+      const t = D.todos.find(x => String(x.id) === String(id)); if (!t) { wait++; continue }
+      if ('x' in e) { const x = String(e.x || '').trim(); if (x) t.x = x; else delete t.x }
+      if ('s' in e) {
+        const old = Array.isArray(t.s) ? t.s : [], L = (Array.isArray(e.s) ? e.s : []).map(z => typeof z === 'string' ? { t: z } : z).filter(z => z && String(z.t || '').trim());
+        if (L.length) t.s = L.map(z => { const tx = String(z.t).trim(), o = old.find(y => y.t === tx); return { t: tx, d: !!(z.d || (o && o.d)) } }); else delete t.s;
+      }
+      if ('cl' in e) { const c = String(e.cl || '').trim(); if (c) t.cl = c; else delete t.cl }
+      done[id] = v; n++;
+    }
+    return { n, wait };
+  }
+  async function detPull(m) {
+    let id = LS.get('detid', null);
+    if (!id) { const f = await find(`name='Claude-Details.json' and '${m.folder}' in parents and trashed=false`); if (!f.length) return false; id = f[0].id; LS.set('detid', id) }
+    let me; try { me = await meta(id) } catch (e) { if (e.status === 404) LS.del('detid'); throw e }
+    if (me.trashed) { LS.del('detid'); return false }
+    if (me.modifiedTime === LS.get('detmod', null)) return false;
+    const r = detApply(LOS.data, JSON.parse(await download(id)));
+    if (!r.wait) LS.set('detmod', me.modifiedTime);   // noch nicht da gewesene To-dos beim nächsten Abgleich nochmal versuchen
+    return r.n > 0;
+  }
+  LOS.detApply = detApply;
+
   /* ---------- Notizen für Obsidian ---------- */
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h };
   const bodyOf = s => s.replace(/\(Stand [^)]*\)/, ''); // Zeitstempel zählt nicht als Änderung
@@ -704,6 +737,7 @@
         try { ch = (dedupTodos() > 0) || ch } catch (e) { console.warn('Doppelte', e) }
         try { ch = (await cloudMailCheck(m)) > 0 || ch } catch (e) { console.warn('Mail-Check', e) }
         try { ch = (await kzPull(m)) || ch } catch (e) { console.warn('Kanal-Zentrale', e) }
+        try { ch = (await detPull(m)) || ch } catch (e) { console.warn('Claude-Details', e) }
         // Abos/Kündigungen erst NACH dem Zusammenführen eintragen (frischer Stand → keine doppelten Einträge von zwei Geräten)
         try { if (!pending && LOS.hooks && LOS.hooks.mcAuto && !(LOS.hooks.busy && LOS.hooks.busy())) ch = (LOS.hooks.mcAuto() > 0) || ch } catch (e) { console.warn('Mail-Check Automatik', e) }
         try { ch = (await pullMails(opts.mails)) || ch } catch (e) { console.warn('Gmail', e) }
