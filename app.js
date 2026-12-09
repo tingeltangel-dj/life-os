@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.55 (09.12. Kanal-Zentrale: Videos rutschen nach der Postzeit selbst in „Hochgeladen“)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.56 (09.12. Kanal-Zentrale: Metricool-Knöpfe zum Einplanen und Zurücknehmen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -1506,14 +1506,24 @@ function kzPost(c,p,auto){const s=kzPst(p),z=kzSt(p.id),id=esc(p.id),a=auto[p.id
  const meta=s=='gepostet'?kzKurzZ(z.gepostet_am):(s=='zugesagt'||s=='eingeplant')?kzKurzZ(z.zeit):kzKurzZ(a.zeit);
  return `<details class="card kzd" data-kzd="${id}" ${kzO[p.id]?'open':''}><summary><h3>${esc(p.titel)}</h3><small>${meta}</small><span class="chip kz-${s}">${KZP[s]}</span></summary>
  <div class="kzin kzpost"><div data-kzf="${id}"></div><div class="kzblock">${kzBlock(c,p,s,z,a)}</div></div></details>`}
+/* 0.56 (09.12.2026): Metricool-Knöpfe. Ohne Metricool-API (nur im Bezahl-Abo) schaltet Kevin dort selbst um:
+   die App öffnet jeden Post direkt im Metricool-Planer. blogId und uuids stehen nur im privaten kz.json. */
+function kzMcL(p){const b=(KZ().metricool||{}).blogId,m=p.metricool||{};if(!b)return '';
+ const N={instagram:'Instagram',tiktok:'TikTok',threads:'Threads',youtube:'YouTube'};
+ return Object.keys(m).filter(n=>m[n]).map(n=>`<a class="btn g s" href="https://app.metricool.com/planner/calendar?blogId=${encodeURIComponent(b)}&openWithPostUuid=${encodeURIComponent(m[n])}" target="_blank" rel="noopener">${esc(N[n]||n)} ↗</a>`).join('')}
+function kzMc(p,s,z){const L=kzMcL(p);if(!L)return '';const id=esc(p.id);
+ if(s=='zugesagt')return `<div class="kzfest warn"><strong>Noch 1 Schritt: in Metricool einplanen</strong><span>Öffne jeden Post, stell die Zeit auf ${kzZeit(z.zeit)}, schalte „Entwurf“ aus und tippe auf Planen. Hast du den Text hier geändert: vorher „Text kopieren“ und dort einfügen.</span></div>
+  <div class="kzrow">${L}</div><div class="kzrow"><button class="btn w" type="button" data-kzmcok="${id}">Ist in Metricool eingeplant ✓</button></div>`;
+ return `<div class="kzteil"><div class="kzlab">In Metricool öffnen</div><div class="kzrow">${L}</div><p class="sub">Zurücknehmen: dort jeden Post auf „Entwurf“ stellen, dann hier „Doch nicht“ tippen.</p></div>`}
 function kzBlock(c,p,s,z,a){const id=esc(p.id),k=c.kanal||{},cap=`<p class="kzcap">${esc(kzText(p))}</p>`,kopie=`<button class="btn g s" type="button" data-kzcp="${id}">Text kopieren</button>`;
  if(s=='gepostet'){const li=c.netze.map(nz=>{const r=kzNS(nz,p);return kzOk(r.link)?`<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(nz.name)} ansehen</a>`:''}).filter(Boolean).join(' · ');
   return `<div class="kzfest"><strong>Hochgeladen${z.gepostet_am?': '+kzZeit(z.gepostet_am):''}</strong>${li?`<span>${li}</span>`:'<span>Wo es überall online ist, siehst du unter „Alle Kanäle“.</span>'}</div><div class="kzrow"><span class="kzlab">Beschreibung</span>${kopie}</div>${cap}`}
- if(s=='zugesagt'||s=='eingeplant')return `<div class="kzfest"><strong>Wird gepostet: ${kzZeit(z.zeit)}</strong><span>${!k.upload_bereit?'Die Upload-Automatik ist für diesen Kanal noch nicht eingerichtet. Bis dahin postest du selbst: Video laden, Text hier kopieren.':s=='eingeplant'?'Ist eingeplant und geht automatisch raus'+(k.plattform?' ('+esc(k.plattform)+')':'')+'. Dein PC muss dafür nicht an sein.':'Freigabe gespeichert. Claude plant das Video beim nächsten Abgleich ein (alle 2 Stunden, solange dein PC an ist). Eilig? Schreib Claude im Chat kurz „Freigabe“.'}</span></div>
+ if(s=='zugesagt'||s=='eingeplant')return `<div class="kzfest"><strong>Wird gepostet: ${kzZeit(z.zeit)}</strong><span>${!k.upload_bereit?'Die Upload-Automatik ist für diesen Kanal noch nicht eingerichtet. Bis dahin postest du selbst: Video laden, Text hier kopieren.':s=='eingeplant'?'Ist eingeplant und geht automatisch raus'+(k.plattform?' ('+esc(k.plattform)+')':'')+'. Dein PC muss dafür nicht an sein.':kzMcL(p)?'Freigabe gespeichert.':'Freigabe gespeichert. Claude plant das Video beim nächsten Abgleich ein. Eilig? Schreib Claude im Chat kurz „Freigabe“.'}</span></div>
+  ${k.upload_bereit?kzMc(p,s,z):''}
   ${z.fehler?`<div class="kzfest warn"><strong>Upload hat nicht geklappt</strong><span>${esc(z.fehler)}</span></div>`:''}
   <div class="kzrow"><span class="kzlab">Beschreibung</span>${kopie}</div>${cap}
   <div class="kzrow"><button class="btn g s" type="button" data-kzback="${id}">Doch nicht: zurück zur Freigabe</button></div>
-  ${s=='eingeplant'?'<p class="sub">Nimmst du die Freigabe zurück, holt Claude das Video beim nächsten Abgleich wieder aus dem Plan. Wird es bis zur Upload-Zeit knapp, schreib Claude kurz im Chat.</p>':''}`;
+  ${s=='eingeplant'&&!kzMcL(p)?'<p class="sub">Nimmst du die Freigabe zurück, holt Claude das Video beim nächsten Abgleich wieder aus dem Plan. Wird es bis zur Upload-Zeit knapp, schreib Claude kurz im Chat.</p>':''}`;
  const t0=kzText(p),d=kzT[p.id]||(kzT[p.id]={wahl:'vorschlag',zeit:'',notiz:'',caption:t0,von:t0});if(d.caption===d.von&&d.von!==t0)d.caption=d.von=t0;
  return `${s=='aendern'?`<div class="kzfest warn"><strong>Änderung gewünscht</strong><span>${esc(z.notiz||'')}</span><span>Claude sieht das beim nächsten Abgleich. Eilig? Schreib im Chat kurz „Änderung“.</span></div>`:''}
   <div class="kzteil"><label class="kzlab" for="kzc-${id}">Beschreibung (kannst du ändern)</label><textarea id="kzc-${id}" class="kzlang" maxlength="2200" data-kzc="${id}">${esc(d.caption)}</textarea>
@@ -1598,6 +1608,7 @@ function kzWire(c){const Q=(s,f)=>document.querySelectorAll('#v '+s).forEach(f),
   const cap=d.caption.trim(),p0=P(id);delete kzT[id];kzSet(id,{status:'zugesagt',zeit,caption:p0&&cap==(p0.caption||'')?'':cap,notiz:'',fehler:''});kzSag('Freigegeben – steht jetzt unter „Warte auf Upload“')});
  Q('[data-kznein]',b=>b.onclick=()=>{const id=b.dataset.kznein,d=kzT[id],n=d.notiz.trim();if(!n){say(id,'Schreib kurz rein, was anders soll.');const f=one('data-kznt',id);if(f)f.focus();return}
   d.notiz='';kzSet(id,{status:'aendern',zeit:'',notiz:n});kzSag('Änderung gespeichert – Claude sieht sie beim nächsten Abgleich')});
+ Q('[data-kzmcok]',b=>b.onclick=()=>{const id=b.dataset.kzmcok;kzSet(id,{status:'eingeplant',zeit:kzSt(id).zeit,fehler:''});kzSag('Eingeplant – rutscht nach der Postzeit von selbst unter „Hochgeladen“')});
  Q('[data-kzback]',b=>b.onclick=()=>{kzSet(b.dataset.kzback,{status:'entwurf',zeit:'',fehler:''});kzSag('Zurück unter „Freigabe“')});
  Q('[data-kzi]',b=>b.onclick=()=>{const x=b.dataset.kzi.split('|');kzSet(x[0],x[1]=='start'?{status:'start',start_am:new Date().toISOString()}:{status:x[1]});kzSag(({wartet:'Steht jetzt unter „Warte auf Aufnahme“',spaeter:'Zurückgestellt',vorschlag:'Wieder bei den Vorschlägen',start:'Start gespeichert – schreib Claude im Chat „Start“'})[x[1]]||'Gespeichert')});
  Q('img[data-kzimg]',im=>{const n=im.dataset.kzimg;if(kzU[n])return;LOS.kzFile(n).then(u=>{kzU[n]=u;document.querySelectorAll('img[data-kzimg]').forEach(x=>{if(x.dataset.kzimg==n){x.src=u;x.hidden=false}})}).catch(()=>{})})}
