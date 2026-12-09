@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.54 (08.12. Untere Leiste: Heute groß in der Mitte, Kalender dazu, Sagen-Knopf raus)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.55 (09.12. Kanal-Zentrale: Videos rutschen nach der Postzeit selbst in „Hochgeladen“)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -1419,7 +1419,11 @@ const kzKev=id=>((D.kz||{}).stand||{})[id]||(KZ().stand0||{})[id]||{};   // Kevi
 /* Gültiger Stand = Kevins Klick + Claudes Antwort darauf. Tatsachen (gepostet, gedreht) zählen immer;
    alles andere von Claude gilt nur, solange Kevin danach nichts Neues geklickt hat (zu = Zeitstempel seines Klicks). */
 function kzSt(id){const K=kzKev(id),C=(KZ().claude||{})[id];if(!C)return K;
- return C.status=='gepostet'||C.status=='fertig'||(C.zu||'')==(K.am||'')?Object.assign({},K,C):K}
+ const z=C.status=='gepostet'||C.status=='fertig'||(C.zu||'')==(K.am||'')?Object.assign({},K,C):K;
+ /* 0.55 (09.12.2026): Eingeplant + Postzeit seit 20 Min vorbei = hochgeladen. Metricool postet von selbst,
+    dafür muss kein Claude-Lauf mehr kommen (vorher blieb das Video in „Warte auf Upload“ hängen). */
+ if(z.status=='eingeplant'){const t=new Date(z.zeit);if(!isNaN(t)&&Date.now()>t.getTime()+20*60000)return Object.assign({},z,{status:'gepostet',gepostet_am:z.gepostet_am||z.zeit,auto:true})}
+ return z}
 const KZP={entwurf:'wartet auf dich',aendern:'Änderung gewünscht',zugesagt:'wartet auf Upload',eingeplant:'wartet auf Upload',gepostet:'hochgeladen'};
 const KZI={vorschlag:'Vorschlag',wartet:'wartet auf Start',start:'Start gedrückt',laeuft:'Claude nimmt auf',fertig:'gedreht',spaeter:'zurückgestellt'};
 const KZSTU=[['vorschlaege','Vorschläge'],['aufnahme','Warte auf Aufnahme'],['freigabe','Freigabe'],['upload','Warte auf Upload'],['fertig','Hochgeladen']];
