@@ -30,7 +30,7 @@ function tick(t){if(t.rep&&!t.done){t.d=nextDate(t.rep);t.last=T0;return true}t.
 const open=()=>D.todos.filter(t=>!t.done&&!sleeping(t));
 const score=()=>Math.round(D.areas.reduce((s,a)=>s+a.s,0)/D.areas.length*10);
 let view='start',route=[];   // „#programme/kz/freigabe“ → view 'programme', route ['kz','freigabe']
-function setView(h){const p=String(h||'start').split('/');view=p[0]||'start';route=p.slice(1)}
+function setView(h){const p=String(h||'start').split('/');view=p[0]||'start';route=p.slice(1);if(view=='programme'){view='start';route=[]}}   // 0.57: Programme/Kanal-Zentrale gibt es nicht mehr
 setView((location.hash||'#start').slice(1));
 
 /* ---------- Finanzen ---------- */
@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.56 (09.12. Kanal-Zentrale: Metricool-Knöpfe zum Einplanen und Zurücknehmen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.57 (11.12. Kanal-Zentrale entfernt – Psychemist läuft nur noch in der Psychemist-Fabrik am PC)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -70,11 +70,11 @@ function render(){migrate();SG().forEach(x=>{if(x.st==0){x.st=1;if(x.checks){del
  const h=new Date().getHours(),gr=h<5?'Gute Nacht':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Gute Nacht';
  const st=shift(T0),S=SH[st]||SH.frei,tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
  const nx=D.events.filter(e=>days(e.d)>=0&&e.gig).sort((a,b)=>a.d.localeCompare(b.d))[0];
- const views=[['start','Heute'],['todos','To-dos'],['kalender','Kalender'],['finanzen','Finanzen'],['musik','Musik'],['mails','Mails'],['projekte','Projekte'],['programme','Programme']];
+ const views=[['start','Heute'],['todos','To-dos'],['kalender','Kalender'],['finanzen','Finanzen'],['musik','Musik'],['mails','Mails'],['projekte','Projekte']];
  if(!views.some(v=>v[0]==view)&&view!='ideen'){view='start';route=[]}
  const pg=view=='programme'?prPage():PAGE[view];
  const o=open(),hi=o.filter(x=>x.p==1).length,cur=view=='ideen'?'projekte':view,psearch=(view=='projekte'||view=='ideen');
- const cnt={todos:o.length,projekte:(D.projects||[]).filter(p=>p.st=='läuft').length,kalender:D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7).length,mails:mailUnread(),programme:kzOffen()};
+ const cnt={todos:o.length,projekte:(D.projects||[]).filter(p=>p.st=='läuft').length,kalender:D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7).length,mails:mailUnread()};
  const gigName=nx?esc(nx.t.split(/[,–(]/)[0].trim()):'';
  const hero=view=='start'?`<section class="h5hd"><div class="hlab">${WDL[TODAY.getDay()]}, ${pad(TODAY.getDate())}.${pad(TODAY.getMonth()+1)}. · ${S[0]}${S[2]&&S[2]!='frei'?' · '+S[2]:''}</div>
   <h1>${gr}, Kevin.</h1><div class="hint" id="qh"></div></section>`
@@ -1080,8 +1080,8 @@ function k3Card(){const {top,rest}=k3List();
  return `<div class="card h5c k3c" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>3 für heute</span><a href="#todos" data-jump="tb-heute">${rest?'+ '+rest+' weitere →':'Alle To-dos →'}</a></h2>
  ${top.map(c=>k3Row(c,rest>0)).join('')||'<div class="empty">Heute ist nichts fällig – Zeit fürs Studio 🎛</div>'}</div>`}
 /* Wartet auf dein OK: alles, was Kevin freigeben muss, als Zahl. Antippen öffnet die Liste. */
-function okCard(){let v=0,m=0;try{v=kzOffen()}catch(e){}try{m=mcOpen().length}catch(e){}
- const T=[[v,'🎬','Videos freigeben','#programme/kz'],[m,'✉','Mail-Vorschläge','#mails']];
+function okCard(){let m=0;try{m=mcOpen().length}catch(e){}
+ const T=[[m,'✉','Mail-Vorschläge','#mails']];   // 0.57: Kanal-Zentrale raus (Psychemist läuft nur noch in der Fabrik am PC)
  return `<div class="card h5c okc" style="order:2"><h2><span><i class="ico" style="--c:var(--p1)">✋</i>Wartet auf dein OK</span></h2>
  ${T.some(x=>x[0]>0)?`<div class="oktl">${T.map(([n,ic,l,h])=>`<a class="okt ${n?'':'z'}" href="${h}"><b>${n}</b><span>${ic} ${l}</span></a>`).join('')}</div>`:'<div class="empty">Nichts wartet auf dich ✓</div>'}</div>`}
 function heuteKal(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
@@ -1137,7 +1137,7 @@ function bindOver(){const v=$('v'),get=id=>D.todos.find(x=>x.id==+id);
   undoBar('Entfernt: '+t.t,()=>{if(!D.todos.some(y=>y.id==t.id))D.todos.splice(Math.min(i,D.todos.length),0,t);render();save()})})}
 /* ---------- Untere Leiste am Handy: To-dos · Kalender · Heute (groß, Mitte) · Musik · Mehr – Sagen-Knopf raus (Kevin 08.12.: doppelt mit Capture) ---------- */
 const IC5={mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>'};
-const MORE5=[['finanzen','Finanzen'],['mails','Mails'],['projekte','Projekte'],['programme','Programme']];
+const MORE5=[['finanzen','Finanzen'],['mails','Mails'],['projekte','Projekte']];
 function tab5(cur){const mo=MORE5.some(x=>x[0]==cur)||cur=='ideen';const a=(h,l)=>`<a href="#${h}" class="${cur==h?'on':''}"><i>${IC[h]}</i><span>${l}</span></a>`;
  return `<nav class="tabbar t5">${a('todos','To-dos')}${a('kalender','Kalender')}<a href="#start" class="say${cur=='start'?' on':''}"><i>${IC.start}</i><span>Heute</span></a>${a('musik','Musik')}<a href="javascript:void 0" id="tbmore" class="${mo?'on':''}"><i>${IC5.more}</i><span>Mehr</span></a></nav>`}
 function moreSheet(cnt){sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">Mehr</b><button class="x" id="cl">✕</button></div>

@@ -234,7 +234,7 @@
   /* ---------- Programme › Kanal-Zentrale: Ordner „Life OS/Kanal-Zentrale“ im Vault ----------
      kz.json (Kanäle, Videos, Ideen, Zahlen, Claudes Rückmeldungen) schreibt Claude, die App liest sie nur.
      Kevins Klicks stehen in life-os.json unter kz.stand. Videos und Bilder liegen als Dateien im selben Ordner. */
-  let kzData = LS.get('kz', null);
+  let kzData = null; LS.del('kz'); LS.del('kzmod');   // 0.57: Kanal-Zentrale aus, alter Zwischenspeicher weg
   const kzMem = {};
   async function kzDir(m) {
     let dir = LS.get('kzdir', null);
@@ -735,7 +735,7 @@
         try { ch = (await cloudTicks(m)) > 0 || ch } catch (e) { console.warn('Abhaken', e) }
         try { ch = (dedupTodos() > 0) || ch } catch (e) { console.warn('Doppelte', e) }
         try { ch = (await cloudMailCheck(m)) > 0 || ch } catch (e) { console.warn('Mail-Check', e) }
-        try { ch = (await kzPull(m)) || ch } catch (e) { console.warn('Kanal-Zentrale', e) }
+        // 0.57 (11.12.2026): Kanal-Zentrale abgeschaltet – kz.json wird nicht mehr geholt.
         try { ch = (await detPull(m)) || ch } catch (e) { console.warn('Claude-Details', e) }
         // Abos/Kündigungen erst NACH dem Zusammenführen eintragen (frischer Stand → keine doppelten Einträge von zwei Geräten)
         try { if (!pending && LOS.hooks && LOS.hooks.mcAuto && !(LOS.hooks.busy && LOS.hooks.busy())) ch = (LOS.hooks.mcAuto() > 0) || ch } catch (e) { console.warn('Mail-Check Automatik', e) }
