@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.57 (11.12. Kanal-Zentrale entfernt – Psychemist läuft nur noch in der Psychemist-Fabrik am PC)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.58 (12.12. Wochenplan in der Tagesleiste + Wochen-Score)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -69,12 +69,12 @@ function render(){migrate();SG().forEach(x=>{if(x.st==0){x.st=1;if(x.checks){del
  if(view!==mLastView){if(view=='mails')mFold.g={};mLastView=view}
  const h=new Date().getHours(),gr=h<5?'Gute Nacht':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Gute Nacht';
  const st=shift(T0),S=SH[st]||SH.frei,tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
- const nx=D.events.filter(e=>days(e.d)>=0&&e.gig).sort((a,b)=>a.d.localeCompare(b.d))[0];
+ const nx=EVX().filter(e=>days(e.d)>=0&&e.gig).sort((a,b)=>a.d.localeCompare(b.d))[0];
  const views=[['start','Heute'],['todos','To-dos'],['kalender','Kalender'],['finanzen','Finanzen'],['musik','Musik'],['mails','Mails'],['projekte','Projekte']];
  if(!views.some(v=>v[0]==view)&&view!='ideen'){view='start';route=[]}
  const pg=view=='programme'?prPage():PAGE[view];
  const o=open(),hi=o.filter(x=>x.p==1).length,cur=view=='ideen'?'projekte':view,psearch=(view=='projekte'||view=='ideen');
- const cnt={todos:o.length,projekte:(D.projects||[]).filter(p=>p.st=='läuft').length,kalender:D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7).length,mails:mailUnread()};
+ const cnt={todos:o.length,projekte:(D.projects||[]).filter(p=>p.st=='läuft').length,kalender:EVX().filter(e=>days(e.d)>=0&&days(e.d)<=7).length,mails:mailUnread()};
  const gigName=nx?esc(nx.t.split(/[,–(]/)[0].trim()):'';
  const hero=view=='start'?`<section class="h5hd"><div class="hlab">${WDL[TODAY.getDay()]}, ${pad(TODAY.getDate())}.${pad(TODAY.getMonth()+1)}. · ${S[0]}${S[2]&&S[2]!='frei'?' · '+S[2]:''}</div>
   <h1>${gr}, Kevin.</h1><div class="hint" id="qh"></div></section>`
@@ -426,12 +426,12 @@ const ease=v=>v<.5?2*v*v:1-Math.pow(-2*v+2,2)/2;
 const short=(s,n)=>{s=String(s).replace(/^[^\wÄÖÜäöü]+/u,'').trim();return s.length>n?s.slice(0,n-1)+'…':s};
 const todayIdx=(TODAY.getDay()+6)%7;
 const habDone=h=>!!((D.hlog[WK]||{})[h.id]||[])[todayIdx];
-function MODS(){const t=TH(),H=t.hub,o=open(),ev=D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)),f=ftot(),
+function MODS(){const t=TH(),H=t.hub,o=open(),ev=EVX().filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)),f=ftot(),
  gig=ev.find(e=>e.gig),hd=D.habits.filter(habDone).length,gAvg=Math.round(D.goals.reduce((s,g)=>s+g.p,0)/(D.goals.length||1)),low=[...D.areas].sort((a,b)=>a.s-b.s);
  const K=id=>(D.kpis.find(k=>k.id==id)||{}).v||'–';
  return [
  {id:'musik',n:'MUSIK',c:H.musik,pos:[-.36,-.68],sub:gig?`Gig in ${days(gig.d)} T.`:'Studio',kids:[{n:'SONGS',s:SG().filter(sFoc).length+' im Fokus'},{n:'INSTAGRAM',s:K('ig')},{n:'BEATPORT',s:K('bp')},{n:'NÄCHSTER GIG',s:gig?short(gig.t.split(/[,–]/)[0],14)+' · '+days(gig.d)+' T.':'–'}],
-  items:()=>[...SG().filter(sFoc).sort(sSort).map(x=>({t:'♫ '+x.t+' · '+SST[x.st][0],s:sNext(x),c:H.musik,go:()=>songSheet(x.id)})),...D.events.filter(e=>(e.gig||e.dl)&&days(e.d)>=0).map(e=>({t:e.t,s:fd(e.d),c:e.gig?H.musik:t.p1,go:()=>evSheet(e.id)})),...D.kpis.map(k=>({t:k.l+': '+k.v,s:k.s,c:H.musik,go:()=>kpiSheet(k.id)}))]},
+  items:()=>[...SG().filter(sFoc).sort(sSort).map(x=>({t:'♫ '+x.t+' · '+SST[x.st][0],s:sNext(x),c:H.musik,go:()=>songSheet(x.id)})),...EVX().filter(e=>(e.gig||e.dl)&&days(e.d)>=0).map(e=>({t:e.t,s:fd(e.d),c:e.gig?H.musik:t.p1,go:()=>evSheet(e.id)})),...D.kpis.map(k=>({t:k.l+': '+k.v,s:k.s,c:H.musik,go:()=>kpiSheet(k.id)}))]},
  {id:'projekte',n:'PROJEKTE',c:H.projekte,pos:[.36,-.68],sub:PJ('läuft').length+' laufen',kids:Object.keys(PG).map(k=>({n:PG[k][1],s:PJ(k).length+' Projekte',c:PGC(k,t),f:k})),
   items:()=>{const G=Object.keys(PG);if(!PG[NX.sub])return G.map(k=>({t:PG[k][0],s:PJ(k).length+' Projekte',c:PGC(k,t),go:()=>{NX.sub=k}}));
    const L=PJ(NX.sub).map(p=>({t:p.t,s:NX.sub=='fertig'?(p.rate?remo(p.rate)+' ':'☆ ')+short(p.rate?(p.lesson||'fertig'+(p.done?' · '+fd(p.done):'')):'Noch nicht bewertet – antippen',30):short((NX.sub=='queue'?PST[p.st][0]+(p.next?' · ':''):'')+(p.next||''),($('nexus')?.clientWidth||900)<560?30:34),c:p.st=='läuft'?t.ok:p.st=='bald'?t.cy:p.st=='idee'?t.amb:t.mu,go:()=>projSheet(p.id)}));
@@ -462,14 +462,14 @@ const NXO=['musik','projekte','finanzen','todos','warten','kalender','leben'],NX
 const NXP={musik:'#musik',projekte:'#projekte',finanzen:'#finanzen',todos:'#todos',kalender:'#kalender'};
 const G={nodes:[],by:{},st:{},cam:{x:0,y:0,k:1},ct:null,W:0,H:0,Hn:0,Hb:0,hover:null,hl:null,hits:[],drag:null,ptr:new Map(),pinch:null,moved:false,dirty:true,mx:-1,my:-1,lay:''};
 const nxF=()=>{const n=NX.sel&&G.by[NX.sel];return n&&n.d==1?n:null};
-function nxTree(){const t=TH(),H=t.hub,M=MODS(),o=open(),ev=D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)),L=[];
+function nxTree(){const t=TH(),H=t.hub,M=MODS(),o=open(),ev=EVX().filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)),L=[];
  const add=(key,par,d,n,s,c,act,extra)=>{L.push(Object.assign({key,par,d,n,s:s||'',c,act},extra||{}))};
  add('root',null,0,'LIFE SCORE',String(score()),t.amb,{fit:1});
  M.forEach(m=>add(m.id,'root',1,m.n,m.sub,m.c,{zoom:1}));
  /* Musik */
  add('mu:tr','musik',2,'Songs',SG().filter(sFoc).length+' im Fokus',H.musik,{zoom:1});
  SG().filter(sFoc).sort(sSort).forEach(x=>add('tr:'+x.id,'mu:tr',3,x.t+' · '+SST[x.st][0],sNext(x),H.musik,{go:()=>songSheet(x.id)}));
- const gd=D.events.filter(e=>(e.gig||e.dl)&&days(e.d)>=0);add('mu:gig','musik',2,'Gigs & Deadlines',gd.length+' anstehend',t.p1,{zoom:1});
+ const gd=EVX().filter(e=>(e.gig||e.dl)&&days(e.d)>=0);add('mu:gig','musik',2,'Gigs & Deadlines',gd.length+' anstehend',t.p1,{zoom:1});
  gd.forEach(e=>add('mg:'+e.id,'mu:gig',3,e.t,fd(e.d),e.gig?H.musik:t.p1,{go:()=>evSheet(e.id)}));
  add('mu:kpi','musik',2,'Zahlen',D.kpis.length+' Werte',H.musik,{zoom:1});
  D.kpis.forEach(k=>add('kp:'+k.id,'mu:kpi',3,k.l+': '+k.v,k.s,H.musik,{go:()=>kpiSheet(k.id)}));
@@ -696,7 +696,7 @@ const PLAN={früh:[['Labor','6:00–14:30'],['Runterkommen','15–16 Uhr'],['Stu
  frei:[['Gig / Studio','spontan'],['Freundin & Freizeit','']]};
 const since=d=>d?days(d)*-1:null;
 function heutePanel(){const st=shift(T0),S=SH[st]||SH.frei,P=PLAN[st]||PLAN.frei,f=focusList().slice(0,3),tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei,
- evs=D.events.filter(e=>days(e.d)==0||(e.e&&days(e.d)<0&&days(e.e)>=0)&&!/urlaub/i.test(e.t)).filter(e=>!/urlaub/i.test(e.t));
+ evs=EVX().filter(e=>days(e.d)==0||(e.e&&days(e.d)<0&&days(e.e)>=0)&&!/urlaub/i.test(e.t)).filter(e=>!/urlaub/i.test(e.t));
  return `<div class="card mt"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute · ${S[0]}</span><span class="r">Morgen: ${ST[0]}</span></h2>
  <div class="hgrid"><div><div class="sec" style="margin-top:0">Top 3 für heute</div>${f.map((t,i)=>`<div class="top3"><b>${i+1}</b><span>${esc(t.t)}</span><button class="ck" data-done="${t.id}"></button></div>`).join('')||'<div class="empty">Nichts Dringendes – Zeit fürs Studio 🎛</div>'}
  ${evs.length?`<div class="sec">Termine heute</div>${evs.map(e=>`<div class="top3"><b>●</b><span>${esc(e.t)}</span></div>`).join('')}`:''}</div>
@@ -922,7 +922,7 @@ function bindTodos(){document.querySelectorAll('#v [data-done]').forEach(b=>b.on
  document.querySelectorAll('#v [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));bindTg($('v'))}
 function focusList(){const o=open();const due=o.filter(t=>t.d&&days(t.d)<=2).sort((a,b)=>a.d.localeCompare(b.d));const hi=o.filter(t=>t.p==1&&!due.includes(t));return[...due,...hi].slice(0,6)}
 function evRow(e){const d=P(e.d),dd=days(e.d),a=AR(e.a);return `<div class="ev"><div class="date"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></div><div class="evt" style="flex:1;min-width:0;font-size:calc(14px*var(--fs,1))">${e.gig?'🎤 ':e.dl?'⏰ ':''}${evTime(e)}${esc(e.t)}<div style="margin-top:3px"><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${e.ca?'<span class="chip">Datum ca.</span>':''}</div></div><div class="evx"><div class="cd">${dd==0?'heute':dd==1?'morgen':'in '+dd+' T.'}</div><button class="x" data-eve="${e.id}">✎</button></div></div>`}
-function upcoming(n){return D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)||(a.z||'99').localeCompare(b.z||'99')).slice(0,n)}
+function upcoming(n){return EVX().filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d)||(a.z||'99').localeCompare(b.z||'99')).slice(0,n)}
 function bindEv(root=document){root.querySelectorAll('[data-eve]').forEach(b=>b.onclick=()=>evSheet(+b.dataset.eve))}
 
 function todoPanel(){const o=open(),T=TH(),C=tgCols(o);return `<div class="cols">${[1,2,3].map(p=>{const L=C[p];return `<div class="col"><h3><span class="dot" style="background:${PC(p)};color:${PC(p)}"></span>${['','Hoch','Mittel','Niedrig'][p]} <span class="chip">${L.length}</span></h3>${L.slice(0,5).map(tgRow).join('')||'<div class="empty">Leer 🎉</div>'}${L.length>5?`<a class="more" href="#todos">+ ${L.length-5} weitere →</a>`:''}</div>`}).join('')}</div>`}
@@ -933,7 +933,58 @@ function bindStart(){bindTodos();document.querySelectorAll('[data-ht]').forEach(
 const evTime=e=>e.z?e.z+' · ':'';
 function slotRange(s){const m=String(s||'').match(/(\d{1,2})(?::(\d{2}))?(?:\s*[–-]\s*(\d{1,2})(?::(\d{2}))?)?/);if(!m)return null;
  return[+m[1]+(m[2]?+m[2]/60:0),m[3]!=null?+m[3]+(m[4]?+m[4]/60:0):null]}
-function dayBar(){const P=PLAN[shift(T0)]||PLAN.frei,now=new Date(),h=now.getHours()+now.getMinutes()/60;
+/* ---------- 0.58 Wochenplan + Wochen-Score (Kevin, 12.12.2026) ----------
+   Termine, deren Text mit „Plan:“ beginnt, sind Plan-Blöcke. Gibt es heute welche, baut sich die Tagesleiste daraus
+   (Labor kommt weiter aus der Schicht). Ende steht im Text als „(bis 18:00)“, weil die Zentrale nur eine Uhrzeit kennt.
+   Block antippen = geschafft (e.ok = Datum). Plan-Blöcke stehen nur im Kalender-Reiter, nicht doppelt in Heute/Listen. */
+const isPlan=e=>/^Plan:/i.test(e&&e.t||'');
+const EVX=()=>D.events.filter(e=>!isPlan(e));
+const plT=e=>String(e.t||'').replace(/^Plan:\s*/i,'').replace(/\s*\((bis \d{1,2}:\d{2}|wann du willst)\)\s*$/i,'');
+const plEnd=e=>{const m=String(e.t||'').match(/\(bis (\d{1,2}):(\d{2})\)/);return m?+m[1]+(+m[2])/60:null};
+const hmN=x=>{const m=String(x||'').match(/^(\d{1,2}):(\d{2})/);return m?+m[1]+(+m[2])/60:null};
+const hmS=h=>{h=((h%24)+24)%24;return Math.floor(h)+':'+pad(Math.round((h%1)*60))};
+const plDur=e=>{const a=hmN(e.z),b=plEnd(e);if(a==null||b==null)return 0;let d=b-a;if(d<=0)d+=24;return d};
+const plOn=ds=>D.events.filter(e=>isPlan(e)&&e.d==ds).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99'));
+function dayBar(){const PL=plOn(T0);if(!PL.length)return dayBarAlt();
+ const now=new Date(),h=now.getHours()+now.getMinutes()/60,S=[];
+ (PLAN[shift(T0)]||[]).forEach(([a,b])=>{if(/labor/i.test(a))S.push({a,b,r:slotRange(b)})});
+ PL.forEach(e=>{const st=hmN(e.z),en=plEnd(e);S.push({a:plT(e),b:st!=null?hmS(st)+(en!=null?'–'+hmS(en):''):'wann du willst',r:st!=null?[st,en]:null,ev:e})});
+ S.sort((x,y)=>(x.r?x.r[0]:99)-(y.r?y.r[0]:99));
+ S.forEach((x,i)=>{const r=x.r;if(!r)return;if(r[1]==null){const n=S.slice(i+1).find(y=>y.r);r[1]=n?n.r[0]:24}if(r[1]<=r[0])r[1]+=24});
+ let cur=-1;S.forEach((x,i)=>{if(x.r&&cur<0&&h>=x.r[0]&&h<x.r[1])cur=i});
+ return `<div class="h5bar">${S.map((x,i)=>{const r=x.r,past=!!(r&&(i<cur||(cur<0&&r[1]<=h))),e=x.ev,ok=e&&e.ok;
+  return `<div class="h5slot ${i==cur?'now':''} ${past?'past':''} ${e?'pl':''} ${ok?'ok':''}" ${e?`data-pb="${e.id}" title="Antippen = geschafft"`:''}>${ok?'<em class="okm">✓ geschafft</em>':i==cur?'<em>Jetzt</em>':''}<b>${esc(x.a)}</b><small>${esc(x.b)}</small></div>`}).join('')}</div>`}
+const wkMon=ds=>{const d=P(ds);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+const wkAdd=(ds,n)=>{const d=P(ds);d.setDate(d.getDate()+n);return iso(d)};
+const PCAT=[['🎬','Aufnahmen',/aufnahme/i],['🎛','Ableton',/ableton/i,1],['🧪','Psychemist',/psychemist/i],['📸','Insta',/insta/i],['🧘','Meditation',/meditation/i],['💜','Marie',/marie/i]];
+function plStats(mon,live){const end=wkAdd(mon,6),now=new Date(),h=now.getHours()+now.getMinutes()/60;
+ const B=D.events.filter(e=>isPlan(e)&&e.d>=mon&&e.d<=end);
+ const due=e=>!live||e.d<T0||(e.d==T0&&hmN(e.z)!=null&&hmN(e.z)<=h)||!!e.ok;   // läuft die Woche noch: nur, was schon dran war (oder schon abgehakt)
+ const D2=B.filter(due),ok=B.filter(e=>e.ok);
+ const cat=PCAT.map(([i,n,re,hrs])=>{const c=B.filter(e=>re.test(e.t));const k=c.filter(e=>e.ok);
+  return {i,n,hrs,all:hrs?c.reduce((a,e)=>a+plDur(e),0):c.length,ok:hrs?k.reduce((a,e)=>a+plDur(e),0):k.length}}).filter(c=>c.all>0);
+ const dayP=[0,1,2,3,4,5,6].map(i=>{const ds=wkAdd(mon,i),x=B.filter(e=>e.d==ds),d=x.filter(due);return {ds,n:x.length,due:d.length,ok:x.filter(e=>e.ok).length}});
+ return {n:B.length,due:D2.length,ok:ok.length,pct:D2.length?Math.round(ok.length/D2.length*100):null,cat,dayP}}
+function scoreCard(){const mon=wkMon(T0),A=plStats(mon,true);if(!A.n)return '';
+ const V=plStats(wkAdd(mon,-7),false),hist=[];for(let w=1;w<=12;w++){const s=plStats(wkAdd(mon,-7*w),false);if(s.n)hist.push(s.pct||0)}
+ const best=hist.length?Math.max(...hist):null,pct=A.pct==null?0:A.pct;
+ let vgl;if(!V.n)vgl='<span class="ws-v">Erste Plan-Woche – ab nächster Woche siehst du hier den Vergleich</span>';
+ else{const df=pct-(V.pct||0);vgl=`<span class="ws-v">Vorwoche <b>${V.pct||0} %</b> <i class="${df>=0?'up':'dn'}">${df>=0?'▲ +':'▼ '}${df} %</i>${best!=null&&pct>best&&A.due>=5?' · 🏆 neuer Rekord':''}</span>`}
+ let streak=0;for(let i=0;i<60;i++){const ds=wkAdd(T0,-i),x=D.events.filter(e=>isPlan(e)&&e.d==ds);if(!x.length){if(i==0)continue;break}
+  const due=ds<T0?x:x.filter(e=>e.ok||hmN(e.z)!=null&&hmN(e.z)<=new Date().getHours()+new Date().getMinutes()/60);if(ds==T0&&!due.length)continue;
+  if(x.filter(e=>e.ok).length/Math.max(due.length,1)>=.75)streak++;else{if(ds==T0)continue;break}}
+ const fmt=(c,v)=>c.hrs?String(Math.round(v*10)/10).replace('.',','):v;
+ const WDn=['Mo','Di','Mi','Do','Fr','Sa','So'];
+ return `<div class="card h5c wsc" id="wscore" style="order:1"><h2><span><i class="ico" style="--c:var(--p1)">🏆</i>Wochen-Score</span><span class="r">${streak>=2?'🔥 '+streak+' Tage in Folge':'Block antippen = geschafft'}</span></h2>
+ <div class="ws-top"><div class="ws-big">${A.pct==null?'–':pct+'\u00a0%'}</div><div class="ws-sub"><span>${A.ok} von ${A.due} fälligen Blöcken geschafft <small>(${A.n} geplant)</small></span>${vgl}</div></div>
+ <div class="ws-bar"><i style="width:${pct}%"></i>${V.n?`<u style="left:${V.pct||0}%" title="Vorwoche"></u>`:''}</div>
+ <div class="ws-cats">${A.cat.map(c=>`<div class="ws-cat ${c.ok>=c.all?'full':''}"><span>${c.i}</span><b>${fmt(c,c.ok)}<small>/${fmt(c,c.all)}${c.hrs?' h':''}</small></b><em>${c.n}</em></div>`).join('')}</div>
+ <div class="ws-days">${A.dayP.map((d,i)=>{const q=d.due?d.ok/d.due:null,cl=d.ds==T0?'td':'';return `<div class="ws-day ${cl}"><i style="--q:${q==null?0:q}" class="${q==null?'na':q>=.75?'g':q>=.4?'m':'l'}"></i><small>${WDn[i]}</small></div>`}).join('')}</div></div>`}
+function plRefresh(){const b=document.querySelector('.h5bar');if(b){const sl=b.scrollLeft;b.outerHTML=dayBar();const n=document.querySelector('.h5bar');if(n)n.scrollLeft=sl}const c=$('wscore');if(c){const x=scoreCard();if(x)c.outerHTML=x}}
+function plCenter(){const b=document.querySelector('.h5bar'),n=b&&(b.querySelector('.now')||b.querySelector('.h5slot:not(.past)'));if(b&&n)b.scrollLeft=Math.max(0,n.offsetLeft-b.offsetLeft-12)}
+document.addEventListener('click',ev=>{const s=ev.target.closest&&ev.target.closest('[data-pb]');if(!s)return;const e=D.events.find(x=>String(x.id)==s.dataset.pb);if(!e)return;
+ if(e.ok)delete e.ok;else e.ok=T0;save();plRefresh()});
+function dayBarAlt(){const P=PLAN[shift(T0)]||PLAN.frei,now=new Date(),h=now.getHours()+now.getMinutes()/60;
  const R=P.map(x=>slotRange(x[1]));R.forEach((r,i)=>{if(!r)return;if(r[1]==null){const n=R.slice(i+1).find(Boolean);r[1]=n?n[0]:24}if(r[1]<=r[0])r[1]+=24});
  let cur=-1;R.forEach((r,i)=>{if(r&&cur<0&&h>=r[0]&&h<r[1])cur=i});   // nach Mitternacht nichts als „Jetzt“ raten (Prüfer 02.12.)
  return `<div class="h5bar">${P.map(([a,b],i)=>{const r=R[i],past=cur<0?(r&&r[1]<=24&&r[1]<=h):i<cur;
@@ -959,7 +1010,7 @@ function h5Todo(t){const dd=t.d?days(t.d):null,tag=dd!=null&&dd<0?['überfällig
  return `<div class="h5row"><button class="ck" data-done="${t.id}"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span>${tag?`<small style="color:${tag[1]}">${tag[0]}${dd!=null&&dd!=0?(dd<0?' · ':' · bis ')+fd(t.d):''}${t.g?' · '+esc(t.g):''}</small>`:t.g?`<small>${esc(t.g)}</small>`:''}</div></div>`}
 function h5Ev(e){return `<div class="h5row ev5" data-eve="${e.id}"><i>${e.gig?'🎤':e.dl?'⏰':'📅'}</i><div class="t">${evTime(e)}${esc(e.t)}</div></div>`}
 function heuteCard(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
- const evs=D.events.filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),L=todayList();
+ const evs=EVX().filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),L=todayList();
  const sd=SG().filter(s=>s.dl&&s.st<7&&days(s.dl)<=0);
  return `<div class="card h5c" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute wichtig</span><span class="r">Morgen: ${esc(ST[0])}</span></h2>
  ${h5Liste('heute',[...evs.map(h5Ev),...sd.map(s=>`<div class="h5row ev5" data-song="${s.id}"><i>⏰</i><div class="t">Song-Deadline: ${esc(s.t)}${days(s.dl)<0?`<small style="color:var(--red)">überfällig · ${fd(s.dl)}</small>`:''}</div></div>`),...L.map(h5Todo)])}
@@ -969,13 +1020,13 @@ function wocheCard(){const L=weekList(),a=new Date(TODAY),b=new Date(TODAY);a.se
  ${h5Liste('woche',L.map(h5Wo))||'<div class="empty">Für die nächsten 7 Tage ist nichts Wichtiges eingetragen.</div>'}</div>`}
 function weekCard(){const out=[];
  for(let i=1;i<=7;i++){const d=new Date(TODAY);d.setDate(d.getDate()+i);const ds=iso(d);
-  const ev=D.events.filter(e=>e.d==ds&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),td=[],   /* 0.47: To-dos stehen in „Diese Woche wichtig“ */sd=SG().filter(s=>s.dl==ds&&s.st<7);
+  const ev=EVX().filter(e=>e.d==ds&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),td=[],   /* 0.47: To-dos stehen in „Diese Woche wichtig“ */sd=SG().filter(s=>s.dl==ds&&s.st<7);
   if(!ev.length&&!td.length&&!sd.length)continue;const sh=shift(ds),sl={früh:'Früh',spät:'Spät',frei:'frei',urlaub:'Urlaub',tag:'Tag'}[sh]||'';
   out.push(`<div class="h5day"><div class="h5d"><b>${i==1?'Morgen':WD[d.getDay()]+' '+pad(d.getDate())+'.'}</b><small class="${sh=='spät'?'sp':sh=='früh'?'fr':''}">${sl}</small></div><div class="h5dl">
    ${ev.map(e=>`<div class="h5li" data-eve="${e.id}">${e.gig?'🎤 ':e.dl?'⏰ ':'📅 '}${evTime(e)}${esc(e.t)}${e.e&&e.e!=e.d?' (bis '+fd(e.e)+')':''}</div>`).join('')}
    ${sd.map(s=>`<div class="h5li" data-song="${s.id}">⏰ Song-Deadline: ${esc(s.t)}</div>`).join('')}
    ${td.map(t=>`<div class="h5li" data-ed="${t.id}">☐ ${esc(t.t)}</div>`).join('')}</div></div>`)}
- const later=D.events.filter(e=>days(e.d)>7).sort((a,b)=>a.d.localeCompare(b.d))[0];
+ const later=EVX().filter(e=>days(e.d)>7).sort((a,b)=>a.d.localeCompare(b.d))[0];
  return `<div class="card h5c" style="order:3"><h2><span><i class="ico" style="--c:var(--h-kalender)">▦</i>Nächste 7 Tage</span><a href="#kalender">Kalender →</a></h2>
  ${out.join('')||'<div class="empty">Die nächsten 7 Tage ist nichts eingetragen.</div>'}
  ${later?`<div class="h5later">Danach: <b>${fd(later.d)}</b> · ${esc(later.t)} <span>in ${days(later.d)} T.</span></div>`:''}</div>`}
@@ -997,7 +1048,7 @@ function checkinSheet(){const L=D.log||[];sheet(`<div class="row"><b style="font
    Darunter ein Ticker, der alle paar Sekunden eine kleine wichtige Sache zeigt. */
 let N5sel=(()=>{try{return localStorage.getItem('los-n5')||'todos'}catch(e){return 'todos'}})(),N5tick=0;
 function n5Nodes(){const o=open(),t=ftot(),od=o.filter(x=>x.d&&days(x.d)<0).length,hi=o.filter(x=>x.p==1).length;
- const ev7=D.events.filter(e=>days(e.d)>=0&&days(e.d)<=7&&!/urlaub/i.test(e.t)),foc=SG().filter(s=>sFoc(s)),run=(D.projects||[]).filter(p=>p.st=='läuft'),mc=mcOpen(),W=D.waits||[];
+ const ev7=EVX().filter(e=>days(e.d)>=0&&days(e.d)<=7&&!/urlaub/i.test(e.t)),foc=SG().filter(s=>sFoc(s)),run=(D.projects||[]).filter(p=>p.st=='läuft'),mc=mcOpen(),W=D.waits||[];
  const oldW=[...W].filter(w=>w.since&&w.since<=T0).sort((a,b)=>a.since.localeCompare(b.since))[0];
  return[
   {k:'todos',n:'To-dos',c:'var(--h-todos)',f:od?od+' überfällig':o.length+' offen',hot:od>0||hi>0,sub:hi?hi+' hoch':''},
@@ -1011,7 +1062,7 @@ function n5List(k){const li=(attr,ic,t,s,c)=>`<div class="n5li" ${attr}><i style
  const more=(h,txt)=>`<a class="n5more" href="${h}">${txt} →</a>`;
  if(k=='todos'){const L=open().sort((a,b)=>a.p-b.p||(a.d||'9').localeCompare(b.d||'9'));return L.slice(0,5).map(t=>{const dd=t.d?days(t.d):null;
   return li(`data-ed="${t.id}"`,'●',esc(t.t),[t.g,dd==null?'':dd<0?'überfällig · '+fd(t.d):dd==0?'heute':dd==1?'morgen':fd(t.d)].filter(Boolean).map(esc).join(' · '),PC(t.p))}).join('')+more('#todos','Alle '+L.length+' To-dos')}
- if(k=='kalender'){const L=D.events.filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));return L.slice(0,5).map(e=>li(`data-eve="${e.id}"`,e.gig?'🎤':e.dl?'⏰':'📅',esc(e.t),fd(e.d)+' · '+(days(e.d)<=0?'heute':days(e.d)==1?'morgen':'in '+days(e.d)+' T.'))).join('')+more('#kalender','Zum Kalender')}
+ if(k=='kalender'){const L=EVX().filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));return L.slice(0,5).map(e=>li(`data-eve="${e.id}"`,e.gig?'🎤':e.dl?'⏰':'📅',esc(e.t),fd(e.d)+' · '+(days(e.d)<=0?'heute':days(e.d)==1?'morgen':'in '+days(e.d)+' T.'))).join('')+more('#kalender','Zum Kalender')}
  if(k=='musik'){const L=SG().filter(s=>sFoc(s)).sort(sSort),ig=(D.kpis||[]).find(x=>x.id=='ig');
   return L.slice(0,4).map(s=>li(`data-song="${s.id}"`,'♫',esc((s.prio?s.prio+'. ':'')+s.t),esc(SST[s.st][0])+(sNext(s)?' → '+esc(sNext(s)):''),SST[s.st][1])).join('')+(ig?li('data-n5go="#musik"','📸',esc(ig.v)+' Instagram-Follower',esc(ig.s)):'')+more('#musik','Alle Songs')}
  if(k=='projekte'){const L=(D.projects||[]).filter(p=>p.st=='läuft');return (L.slice(0,5).map(p=>li(`data-n5p="${p.id}"`,'▶',esc(p.t),p.next?'→ '+esc(p.next):'')).join('')||'<div class="empty">Gerade läuft kein Projekt.</div>')+more('#projekte','Alle Projekte')}
@@ -1022,8 +1073,8 @@ function n5List(k){const li=(attr,ic,t,s,c)=>`<div class="n5li" ${attr}><i style
  return ''}
 function n5Facts(){const F=[],o=open();
  o.filter(t=>t.d&&days(t.d)<0).slice(0,2).forEach(t=>F.push(['⚠️','Überfällig: '+t.t]));
- const nx=D.events.filter(e=>days(e.d)>=1).sort((a,b)=>a.d.localeCompare(b.d))[0];if(nx)F.push(['📅',(days(nx.d)==1?'Morgen':'In '+days(nx.d)+' Tagen')+': '+nx.t]);
- const gig=D.events.filter(e=>e.gig&&days(e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];if(gig)F.push(['🎤','Nächster Gig '+(days(gig.d)==0?'heute':days(gig.d)==1?'morgen':'in '+days(gig.d)+' Tagen')+': '+gig.t.split(/[,(]/)[0].trim()]);
+ const nx=EVX().filter(e=>days(e.d)>=1).sort((a,b)=>a.d.localeCompare(b.d))[0];if(nx)F.push(['📅',(days(nx.d)==1?'Morgen':'In '+days(nx.d)+' Tagen')+': '+nx.t]);
+ const gig=EVX().filter(e=>e.gig&&days(e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];if(gig)F.push(['🎤','Nächster Gig '+(days(gig.d)==0?'heute':days(gig.d)==1?'morgen':'in '+days(gig.d)+' Tagen')+': '+gig.t.split(/[,(]/)[0].trim()]);
  SG().filter(s=>sFoc(s)).sort(sSort).slice(0,2).forEach(s=>{const n=sNext(s);if(n)F.push(['♫',s.t+': '+n])});
  SG().filter(s=>s.dl&&s.st<7&&days(s.dl)>=0).sort((a,b)=>a.dl.localeCompare(b.dl)).slice(0,1).forEach(s=>F.push(['⏰',s.t+' muss '+(days(s.dl)==0?'heute':days(s.dl)==1?'morgen':'in '+days(s.dl)+' Tagen')+' fertig sein']));
  const w=[...(D.waits||[])].filter(x=>x.since&&x.since<=T0).sort((a,b)=>a.since.localeCompare(b.since))[0];if(w&&since(w.since)>0)F.push(['⏳',w.who+' – du wartest seit '+since(w.since)+' Tagen']);
@@ -1051,7 +1102,7 @@ function bindN5det(){const d=$('n5det');if(!d)return;
  d.querySelectorAll('[data-n5p]').forEach(b=>b.onclick=()=>projSheet(+b.dataset.n5p));d.querySelectorAll('[data-n5go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.n5go})}
 setInterval(()=>{if(view!='start'||document.hidden)return;const el=$('n5tick');if(!el)return;const F=n5Facts();if(!F.length)return;N5tick=(N5tick+1)%F.length;
  el.classList.add('out');setTimeout(()=>{const f=F[N5tick];el.innerHTML=`<i>${f[0]}</i><span>${esc(f[1])}</span>`;el.classList.remove('out')},350)},4500);
-setInterval(()=>{if(view!='start')return;const b=document.querySelector('.h5bar');if(b)b.outerHTML=dayBar()},60000);
+setInterval(()=>{if(view!='start')return;plRefresh()},60000);
 /* ---------- 0.51 Kaffee-Startseite (Kevin, 08.12.2026) → Vault: „Life OS – Kaffee-Startseite (Plan 08.12.2026)“ ----------
    Morgens beim ersten Kaffee in 5 Sekunden wissen, was los ist. Startseite: Kopf → Tagesleiste → 3 für heute → Wartet auf dein OK
    → Heute im Kalender → Songs im Fokus → Warte auf → Nexus → „Claude ist dran“. To-dos: Heute / Woche / Irgendwann statt Prio.
@@ -1085,7 +1136,7 @@ function okCard(){let m=0;try{m=mcOpen().length}catch(e){}
  return `<div class="card h5c okc" style="order:2"><h2><span><i class="ico" style="--c:var(--p1)">✋</i>Wartet auf dein OK</span></h2>
  ${T.some(x=>x[0]>0)?`<div class="oktl">${T.map(([n,ic,l,h])=>`<a class="okt ${n?'':'z'}" href="${h}"><b>${n}</b><span>${ic} ${l}</span></a>`).join('')}</div>`:'<div class="empty">Nichts wartet auf dich ✓</div>'}</div>`}
 function heuteKal(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
- const evs=D.events.filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),sd=SG().filter(s=>s.dl&&s.st<7&&days(s.dl)<=0);
+ const evs=EVX().filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),sd=SG().filter(s=>s.dl&&s.st<7&&days(s.dl)<=0);
  return `<div class="card h5c" style="order:3"><h2><span><i class="ico" style="--c:var(--h-kalender)">▦</i>Heute im Kalender</span><a href="#kalender">Morgen: ${esc(ST[0])} →</a></h2>
  ${evs.map(h5Ev).join('')}${sd.map(s=>`<div class="h5row ev5" data-song="${s.id}"><i>⏰</i><div class="t">Song-Deadline: ${esc(s.t)}${days(s.dl)<0?`<small style="color:var(--red)">überfällig · ${fd(s.dl)}</small>`:''}</div></div>`).join('')}
  ${!evs.length&&!sd.length?'<div class="empty">Heute keine Termine.</div>':''}</div>`}
@@ -1124,7 +1175,7 @@ function tdGrouped(L){const S=[...L].sort((a,b)=>(a.g?1:0)-(b.g?1:0)||String(a.g
  S.forEach(t=>{const g=t.g||'';if(g!==cur){cur=g;out+=`<div class="k5g">${g?esc(g):'Einzelne Punkte'}</div>`}out+=tdRow(t,false)});return out}
 function weekEvs(){const out=[];
  for(let i=1;i<=7;i++){const d=new Date(TODAY);d.setDate(d.getDate()+i);const ds=iso(d);
-  const ev=D.events.filter(e=>e.d==ds&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),sd=SG().filter(s=>s.dl==ds&&s.st<7);
+  const ev=EVX().filter(e=>e.d==ds&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),sd=SG().filter(s=>s.dl==ds&&s.st<7);
   if(!ev.length&&!sd.length)continue;const sh=shift(ds),sl={früh:'Früh',spät:'Spät',frei:'frei',urlaub:'Urlaub',tag:'Tag'}[sh]||'';
   out.push(`<div class="h5day"><div class="h5d"><b>${i==1?'Morgen':WD[d.getDay()]+' '+pad(d.getDate())+'.'}</b><small class="${sh=='spät'?'sp':sh=='früh'?'fr':''}">${sl}</small></div><div class="h5dl">
    ${ev.map(e=>`<div class="h5li" data-eve="${e.id}">${e.gig?'🎤 ':e.dl?'⏰ ':'📅 '}${evTime(e)}${esc(e.t)}${e.e&&e.e!=e.d?' (bis '+fd(e.e)+')':''}</div>`).join('')}
@@ -1185,14 +1236,14 @@ function handOff(t){const txt=handText(t);const show=ok=>{sheet(`<div class="row
  if(!t.done)tick(t);t.ho=T0;save();
  try{navigator.clipboard.writeText(txt).then(()=>show(true),()=>show(false))}catch(e){show(false)}}
 function vStart(){
- $('v').innerHTML=`<div class="h5 k5">${dayBar()}<div class="h5col">${k3Card()}${okCard()}${heuteKal()}${songsCard()}</div><div class="h5col">${waitCard()}${nexusCard().replace('style="order:2"','style="order:6"')}</div></div>${claudeLine()}`;
- bindTodos();bindEv($('v'));bindExt();bindNexus5();bindK3();
+ $('v').innerHTML=`<div class="h5 k5">${dayBar()}<div class="h5col">${k3Card()}${okCard()}${heuteKal()}${songsCard()}</div><div class="h5col">${scoreCard()}${waitCard()}${nexusCard().replace('style="order:2"','style="order:6"')}</div></div>${claudeLine()}`;
+ bindTodos();bindEv($('v'));bindExt();bindNexus5();bindK3();plCenter();
  $('h5ci').onclick=claudeSheet;
 }
 function vTodos(){
  const o=open(),B={heute:[],woche:[],irgendwann:[]};o.forEach(t=>B[bucket(t)].push(t));
  B.heute.sort((a,b)=>(days(a.d)<0?0:1)-(days(b.d)<0?0:1)||pSort(a,b));B.woche.sort((a,b)=>(a.d||'9').localeCompare(b.d||'9')||pSort(a,b));
- const evH=D.events.filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99'));
+ const evH=EVX().filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99'));
  const done=D.todos.filter(t=>t.done).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
  const sec=(k,ic,l,c,body,n)=>`<div class="card k5b" id="tb-${k}"><h2><span><i class="ico" style="--c:${c}">${ic}</i>${l} <span class="chip">${n}</span></span>${k=='heute'?'<button id="tnew">+ Neu</button>':''}</h2>${body}</div>`;
  $('v').innerHTML=`<div class="k5cols">${sec('heute','☀','Heute','var(--h-leben)',evH.map(h5Ev).join('')+(B.heute.map(t=>tdRow(t)).join('')||'<div class="empty">Heute ist nichts fällig 🎉</div>'),B.heute.length)}
@@ -1288,7 +1339,7 @@ function finSheet(id,tab=ftab,pre){const x=id?D.fin[tab].find(i=>i.id==id):null,
 }
 
 function vMusik(){
- const gigs=D.events.filter(e=>e.gig).sort((a,b)=>a.d.localeCompare(b.d)),dl=D.events.filter(e=>e.dl&&days(e.d)>=0);
+ const gigs=EVX().filter(e=>e.gig).sort((a,b)=>a.d.localeCompare(b.d)),dl=EVX().filter(e=>e.dl&&days(e.d)>=0);
  const cols=[['sp','Spotify'],['bp','Beatport'],['sc','SoundCloud'],['yt','YouTube'],['am','Apple']];
  $('v').innerHTML=`${songsPanel()}<div style="margin:12px 0">${waitPanel()}</div><div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">#</i>Zahlen</span> <span class="sub" style="margin:0;text-transform:none;letter-spacing:0">Tippen zum Ändern</span></h2><div class="kpis">${D.kpis.map(k=>`<div class="kpi ed" data-k="${k.id}"><small>${esc(k.l)}</small><b>${esc(k.v)}</b><i>${esc(k.s)}</i></div>`).join('')}</div></div>
  <div class="grid" style="margin-top:12px"><div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">🎤</i>Gigs</span></h2>${gigs.map(evRow).join('')}</div><div class="card"><h2><span><i class="ico" style="--c:var(--h-musik)">⏰</i>Deadlines</span></h2>${dl.map(evRow).join('')||'<div class="empty">Keine Deadlines.</div>'}</div></div>
@@ -1315,7 +1366,7 @@ function vIdeen(){
 const sheet=h=>{mcPending=null;$('sh').classList.remove('mwide');$('sh').innerHTML=h;$('ov').classList.add('on')},close=()=>$('ov').classList.remove('on');
 $('ov').onclick=e=>{if(e.target.id=='ov'){close();render()}};
 const areaOpts=sel=>D.areas.map(a=>`<option value="${a.id}" ${a.id==sel?'selected':''}>${a.i} ${esc(a.n)}</option>`).join('');
-function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sleeping(t)),E=D.events.filter(e=>e.a==id&&days(e.d)>=0);
+function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sleeping(t)),E=EVX().filter(e=>e.a==id&&days(e.d)>=0);
  const PR=[[1,'Hoch',PC(1)],[2,'Mittel',PC(2)],[3,'Niedrig',PC(3)]];
  const row=t=>{const dd=t.d?days(t.d):null,c=PR[t.p-1][2];return `<div class="atd" style="border-left-color:${c}"><button class="ck" data-done="${t.id}"></button><div class="t">${esc(t.t)}${t.d?`<small><span class="chip" style="${dd<0?'color:var(--red)':dd<=1?'color:var(--cy)':''}">${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(t.d):fd(t.d)}</span></small>`:''}</div><button class="x" data-ed="${t.id}">✎</button></div>`};
  sheet(`<div class="row"><div class="ahead"><div class="ic" style="background:${a.c}26;filter:drop-shadow(0 0 10px ${a.c}66)">${a.i}</div><div><b>${esc(a.n)}</b><small>${L.length} offen${E.length?' · '+E.length+' Termin'+(E.length>1?'e':''):''}</small></div></div><button class="x" id="cl" style="font-size:calc(20px*var(--fs,1))">✕</button></div>
@@ -1679,7 +1730,7 @@ function lifeMarkdown(){
  if((D.ideas||[]).length)p+=`## 💭 Schnelle Ideen\n`+D.ideas.map(i=>`- ${i.t}${i.d?' ('+dd(i.d)+')':''}`).join('\n')+'\n';
  // Kalender
  let k=head('Kalender','📅');
- const E=D.events.filter(e=>days(e.e||e.d)>=0&&days(e.d)<=90).sort((a,b)=>a.d.localeCompare(b.d));
+ const E=EVX().filter(e=>days(e.e||e.d)>=0&&days(e.d)<=90).sort((a,b)=>a.d.localeCompare(b.d));
  k+=`## Nächste 90 Tage\n`+(E.map(e=>`- ${dd(e.d)}${e.e?' – '+dd(e.e):''}: ${e.t}${e.gig?' 🎧 Gig':''}${e.dl?' ⏰ Deadline':''} · ${ar(e.a)}`).join('\n')||'_keine_')+'\n\n';
  k+=`## Schichten (nächste 14 Tage)\n`;for(let i=0;i<14;i++){const d=new Date(TODAY);d.setDate(d.getDate()+i);const s=SH[shift(iso(d))]||SH.frei;k+=`- ${fd(iso(d))}: ${s[0]}\n`}
  // Protokoll
