@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.58 (12.12. Wochenplan in der Tagesleiste + Wochen-Score)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.59 (12.12. Wochenplan in der Tagesleiste + Wochen-Score)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -959,7 +959,7 @@ const wkAdd=(ds,n)=>{const d=P(ds);d.setDate(d.getDate()+n);return iso(d)};
 const PCAT=[['🎬','Aufnahmen',/aufnahme/i],['🎛','Ableton',/ableton/i,1],['🧪','Psychemist',/psychemist/i],['📸','Insta',/insta/i],['🧘','Meditation',/meditation/i],['💜','Marie',/marie/i]];
 function plStats(mon,live){const end=wkAdd(mon,6),now=new Date(),h=now.getHours()+now.getMinutes()/60;
  const B=D.events.filter(e=>isPlan(e)&&e.d>=mon&&e.d<=end);
- const due=e=>!live||e.d<T0||(e.d==T0&&hmN(e.z)!=null&&hmN(e.z)<=h)||!!e.ok;   // läuft die Woche noch: nur, was schon dran war (oder schon abgehakt)
+ const due=e=>!live||e.d<T0||!!e.ok||(e.d==T0&&plEnd(e)!=null&&(plEnd(e)<=hmN(e.z)?false:plEnd(e)<=h));   // läuft die Woche noch: nur, was schon vorbei ist (oder schon abgehakt); Prüfer 12.12.: fällig erst ab Blockende
  const D2=B.filter(due),ok=B.filter(e=>e.ok);
  const cat=PCAT.map(([i,n,re,hrs])=>{const c=B.filter(e=>re.test(e.t));const k=c.filter(e=>e.ok);
   return {i,n,hrs,all:hrs?c.reduce((a,e)=>a+plDur(e),0):c.length,ok:hrs?k.reduce((a,e)=>a+plDur(e),0):k.length}}).filter(c=>c.all>0);
@@ -969,9 +969,10 @@ function scoreCard(){const mon=wkMon(T0),A=plStats(mon,true);if(!A.n)return '';
  const V=plStats(wkAdd(mon,-7),false),hist=[];for(let w=1;w<=12;w++){const s=plStats(wkAdd(mon,-7*w),false);if(s.n)hist.push(s.pct||0)}
  const best=hist.length?Math.max(...hist):null,pct=A.pct==null?0:A.pct;
  let vgl;if(!V.n)vgl='<span class="ws-v">Erste Plan-Woche – ab nächster Woche siehst du hier den Vergleich</span>';
- else{const df=pct-(V.pct||0);vgl=`<span class="ws-v">Vorwoche <b>${V.pct||0} %</b> <i class="${df>=0?'up':'dn'}">${df>=0?'▲ +':'▼ '}${df} %</i>${best!=null&&pct>best&&A.due>=5?' · 🏆 neuer Rekord':''}</span>`}
+ else if(!A.due)vgl=`<span class="ws-v">Vorwoche <b>${V.pct||0} %</b> · heute geht's los</span>`;
+ else{const df=pct-(V.pct||0);vgl=`<span class="ws-v">Vorwoche <b>${V.pct||0} %</b> <i class="${df>=0?'up':'dn'}">${df>=0?'▲ +':'▼ '}${df} %</i>${best!=null&&pct>best&&A.due>=20?' · 🏆 neuer Rekord':''}</span>`}
  let streak=0;for(let i=0;i<60;i++){const ds=wkAdd(T0,-i),x=D.events.filter(e=>isPlan(e)&&e.d==ds);if(!x.length){if(i==0)continue;break}
-  const due=ds<T0?x:x.filter(e=>e.ok||hmN(e.z)!=null&&hmN(e.z)<=new Date().getHours()+new Date().getMinutes()/60);if(ds==T0&&!due.length)continue;
+  const hh=new Date().getHours()+new Date().getMinutes()/60,due=ds<T0?x:x.filter(e=>e.ok||plEnd(e)!=null&&plEnd(e)>hmN(e.z)&&plEnd(e)<=hh);if(ds==T0&&!due.length)continue;
   if(x.filter(e=>e.ok).length/Math.max(due.length,1)>=.75)streak++;else{if(ds==T0)continue;break}}
  const fmt=(c,v)=>c.hrs?String(Math.round(v*10)/10).replace('.',','):v;
  const WDn=['Mo','Di','Mi','Do','Fr','Sa','So'];
@@ -1052,7 +1053,7 @@ function n5Nodes(){const o=open(),t=ftot(),od=o.filter(x=>x.d&&days(x.d)<0).leng
  const oldW=[...W].filter(w=>w.since&&w.since<=T0).sort((a,b)=>a.since.localeCompare(b.since))[0];
  return[
   {k:'todos',n:'To-dos',c:'var(--h-todos)',f:od?od+' überfällig':o.length+' offen',hot:od>0||hi>0,sub:hi?hi+' hoch':''},
-  {k:'kalender',n:'Kalender',c:'var(--h-kalender)',f:ev7.length?ev7.length+' in 7 Tagen':'frei',hot:D.events.some(e=>days(e.d)==0)},
+  {k:'kalender',n:'Kalender',c:'var(--h-kalender)',f:ev7.length?ev7.length+' in 7 Tagen':'frei',hot:EVX().some(e=>days(e.d)==0)},
   {k:'musik',n:'Songs',c:'var(--h-musik)',f:foc.length+' im Fokus',hot:SG().some(s=>s.dl&&s.st<7&&days(s.dl)<=14)},
   {k:'projekte',n:'Projekte',c:'var(--h-projekte)',f:run.length+' laufen'},
   {k:'mails',n:'Mails',c:'var(--cy)',f:mc.length?mc.length+' offen':'alles durch',hot:mc.length>0},
@@ -1260,7 +1261,7 @@ const evCol=e=>e.gig?TH().hub.musik:e.dl?TH().p1:AR(e.a).c;
 function calMonth(){const m=new Date(TODAY.getFullYear(),TODAY.getMonth()+calOff,1),first=(m.getDay()+6)%7,n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
  let h=`<div class="card cal5"><div class="c5head"><button class="c5nav" data-cm="-1" aria-label="Monat zurück">‹</button><b>${MOL[m.getMonth()]} ${m.getFullYear()}</b><button class="c5nav" data-cm="1" aria-label="Monat vor">›</button>${calOff||calSel!=T0?'<button class="c5today" id="c5t">Heute</button>':''}</div>
  <div class="c5grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<div class="c5wd">${x}</div>`).join('')}${'<div class="c5e"></div>'.repeat(first)}`;
- for(let d=1;d<=n;d++){const s=iso(new Date(m.getFullYear(),m.getMonth(),d)),EA=evsOn(s),E=EA.filter(e=>!/urlaub/i.test(e.t)),sh=EA.length>E.length?'urlaub':shift(s),td=D.todos.filter(t=>!t.done&&t.d==s).length,past=s<T0;
+ for(let d=1;d<=n;d++){const s=iso(new Date(m.getFullYear(),m.getMonth(),d)),EA=evsOn(s),E=EA.filter(e=>!/urlaub/i.test(e.t)).sort((x,y)=>isPlan(x)-isPlan(y)),sh=EA.filter(e=>/urlaub/i.test(e.t)).length?'urlaub':shift(s),td=D.todos.filter(t=>!t.done&&t.d==s).length,past=s<T0;
   h+=`<button class="c5d sh-${sh} ${s==T0?'today':''} ${s==calSel?'sel':''} ${past?'past':''}" data-cd="${s}"><span class="n">${d}</span>
    <span class="c5ev">${E.slice(0,2).map(e=>`<em style="--c:${evCol(e)}">${esc(e.t.replace(/^\d{1,2}(:\d\d)?\s*Uhr:\s*/,''))}</em>`).join('')}${E.length>2?`<em class="more">+${E.length-2}</em>`:''}</span>
    <span class="c5dots">${E.slice(0,3).map(e=>`<i style="background:${evCol(e)}"></i>`).join('')}${td?'<i class="td"></i>':''}</span></button>`}
