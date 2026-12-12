@@ -46,7 +46,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.59 (12.12. Wochenplan in der Tagesleiste + Wochen-Score)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.60 (12.12. Wochenplan in der Tagesleiste + Wochen-Score)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -965,10 +965,12 @@ function plStats(mon,live){const end=wkAdd(mon,6),now=new Date(),h=now.getHours(
   return {i,n,hrs,all:hrs?c.reduce((a,e)=>a+plDur(e),0):c.length,ok:hrs?k.reduce((a,e)=>a+plDur(e),0):k.length}}).filter(c=>c.all>0);
  const dayP=[0,1,2,3,4,5,6].map(i=>{const ds=wkAdd(mon,i),x=B.filter(e=>e.d==ds),d=x.filter(due);return {ds,n:x.length,due:d.length,ok:x.filter(e=>e.ok).length}});
  return {n:B.length,due:D2.length,ok:ok.length,pct:D2.length?Math.round(ok.length/D2.length*100):null,cat,dayP}}
-function scoreCard(){const mon=wkMon(T0),A=plStats(mon,true);if(!A.n)return '';
+function scoreCard(){let mon=wkMon(T0),A=plStats(mon,true),pre=false;
+ if(!A.n){const nm=wkAdd(mon,7),N=plStats(nm,true);if(!N.n)return '';mon=nm;A=N;pre=true}   // 0.60: Vorschau, wenn erst nächste Woche geplant ist (Kevin sah die Karte am Sa 12.12. nicht)
  const V=plStats(wkAdd(mon,-7),false),hist=[];for(let w=1;w<=12;w++){const s=plStats(wkAdd(mon,-7*w),false);if(s.n)hist.push(s.pct||0)}
  const best=hist.length?Math.max(...hist):null,pct=A.pct==null?0:A.pct;
- let vgl;if(!V.n)vgl='<span class="ws-v">Erste Plan-Woche – ab nächster Woche siehst du hier den Vergleich</span>';
+ let vgl;if(pre)vgl=`<span class="ws-v">Startet <b>${fd(mon)}</b> · Block in der Tagesleiste antippen = geschafft</span>`;
+ else if(!V.n)vgl='<span class="ws-v">Erste Plan-Woche – ab nächster Woche siehst du hier den Vergleich</span>';
  else if(!A.due)vgl=`<span class="ws-v">Vorwoche <b>${V.pct||0} %</b> · heute geht's los</span>`;
  else{const df=pct-(V.pct||0);vgl=`<span class="ws-v">Vorwoche <b>${V.pct||0} %</b> <i class="${df>=0?'up':'dn'}">${df>=0?'▲ +':'▼ '}${df} %</i>${best!=null&&pct>best&&A.due>=20?' · 🏆 neuer Rekord':''}</span>`}
  let streak=0;for(let i=0;i<60;i++){const ds=wkAdd(T0,-i),x=D.events.filter(e=>isPlan(e)&&e.d==ds);if(!x.length){if(i==0)continue;break}
@@ -976,8 +978,8 @@ function scoreCard(){const mon=wkMon(T0),A=plStats(mon,true);if(!A.n)return '';
   if(x.filter(e=>e.ok).length/Math.max(due.length,1)>=.75)streak++;else{if(ds==T0)continue;break}}
  const fmt=(c,v)=>c.hrs?String(Math.round(v*10)/10).replace('.',','):v;
  const WDn=['Mo','Di','Mi','Do','Fr','Sa','So'];
- return `<div class="card h5c wsc" id="wscore" style="order:1"><h2><span><i class="ico" style="--c:var(--p1)">🏆</i>Wochen-Score</span><span class="r">${streak>=2?'🔥 '+streak+' Tage in Folge':'Block antippen = geschafft'}</span></h2>
- <div class="ws-top"><div class="ws-big">${A.pct==null?'–':pct+'\u00a0%'}</div><div class="ws-sub"><span>${A.ok} von ${A.due} fälligen Blöcken geschafft <small>(${A.n} geplant)</small></span>${vgl}</div></div>
+ return `<div class="card h5c wsc" id="wscore" style="order:1"><h2><span><i class="ico" style="--c:var(--p1)">🏆</i>Wochen-Score</span><span class="r">${pre?'Vorschau':streak>=2?'🔥 '+streak+' Tage in Folge':'Block antippen = geschafft'}</span></h2>
+ <div class="ws-top"><div class="ws-big">${pre?'0\u00a0%':A.pct==null?'–':pct+'\u00a0%'}</div><div class="ws-sub"><span>${pre?`Nächste Woche: <b>${A.n} Blöcke</b> geplant`:`${A.ok} von ${A.due} fälligen Blöcken geschafft <small>(${A.n} geplant)</small>`}</span>${vgl}</div></div>
  <div class="ws-bar"><i style="width:${pct}%"></i>${V.n?`<u style="left:${V.pct||0}%" title="Vorwoche"></u>`:''}</div>
  <div class="ws-cats">${A.cat.map(c=>`<div class="ws-cat ${c.ok>=c.all?'full':''}"><span>${c.i}</span><b>${fmt(c,c.ok)}<small>/${fmt(c,c.all)}${c.hrs?' h':''}</small></b><em>${c.n}</em></div>`).join('')}</div>
  <div class="ws-days">${A.dayP.map((d,i)=>{const q=d.due?d.ok/d.due:null,cl=d.ds==T0?'td':'';return `<div class="ws-day ${cl}"><i style="--q:${q==null?0:q}" class="${q==null?'na':q>=.75?'g':q>=.4?'m':'l'}"></i><small>${WDn[i]}</small></div>`}).join('')}</div></div>`}
