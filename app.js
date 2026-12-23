@@ -48,7 +48,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.62 (23.12. Tageszettel: nur, was heute wirklich geht)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.63 (23.12. Tageszettel: Gruppen zum Zuklappen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -1159,13 +1159,19 @@ function ztRow(c){const w=c.p.w?'<span style="color:var(--p1)">★ ganz wichtig<
  const t=c.t,S=t.s||[];
  return `<div class="k3row ${c.done?'dn':'swp'}">${ck(`data-done="${t.id}"`)}<div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span>${c.done?'':`<small>${[w,h,t.g?esc(t.g):''].filter(Boolean).join(' · ')}</small>`}</div></div>
  ${!c.done&&S.length?`<div class="zts">${S.map((x,i)=>`<label class="${x.d?'on':''}"><input type="checkbox" data-zst="${t.id}:${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label>`).join('')}</div>`:''}`}
+/* 0.63 (Kevin, 23.12.2026): Gruppen zuklappbar, am Anfang alle offen. Merkt sich das Gerät nur für diesen Zettel, der nächste startet wieder offen. */
+const ZTK='los-ztzu';let ztZuS=(()=>{try{return JSON.parse(localStorage.getItem(ZTK)||'null')}catch(e){return null}})();
+const ztZu=tag=>ztZuS&&ztZuS.d==tag&&Array.isArray(ztZuS.z)?ztZuS.z:[];
+function ztKlapp(tag,k){const z=ztZu(tag);ztZuS={d:tag,z:z.includes(k)?z.filter(x=>x!=k):[...z,k]};try{localStorage.setItem(ZTK,JSON.stringify(ztZuS))}catch(e){}}
 function zettelCard(){const z=ztData(),B=z?ztItems(z):[];if(!B.length)return k3Card();
  const A=B.flatMap(b=>b.L),n=A.filter(c=>c.done).length,on=new Set(A.filter(c=>c.t).map(c=>c.t.id)),rest=open().filter(t=>heuteDran(t)&&!on.has(t.id)).length;
  return `<div class="card h5c k3c ztc" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute zu erledigen <span class="chip">${n}/${A.length}</span></span><a href="#todos" data-jump="tb-heute">${rest?'+ '+rest+' weitere →':'Alle To-dos →'}</a></h2>
  <div class="ztb"><i style="width:${Math.round(100*n/A.length)}%"></i></div>
- ${B.map(b=>`<div class="k5g">${esc((b.i+' '+b.t).trim())}</div>${b.L.map(ztRow).join('')}`).join('')}
+ ${B.map(b=>{const zu=ztZu(z.tag).includes(b.t),f=b.L.filter(c=>c.done).length;
+  return `<button type="button" class="k5g ztg" data-ztg="${esc(b.t)}" data-ztd="${z.tag}" aria-expanded="${!zu}"><span>${esc((b.i+' '+b.t).trim())}</span><em>${f}/${b.L.length}</em><i>▾</i></button><div class="ztl" ${zu?'hidden':''}>${b.L.map(ztRow).join('')}</div>`}).join('')}
  ${n==A.length?'<div class="empty">Alles geschafft 🎉</div>':''}</div>`}
 function bindZettel(){const v=$('v');if($('ztcon'))$('ztcon').onclick=()=>LOS.panel();
+ v.querySelectorAll('[data-ztg]').forEach(b=>b.onclick=()=>{ztKlapp(b.dataset.ztd,b.dataset.ztg);const zu=ztZu(b.dataset.ztd).includes(b.dataset.ztg);b.setAttribute('aria-expanded',String(!zu));b.nextElementSibling.hidden=zu});
  v.querySelectorAll('[data-zsong]').forEach(b=>b.onclick=e=>{e.stopPropagation();const sid=+b.dataset.zsong,tt=b.dataset.zt,set=f=>{const s=SG().find(x=>x.id==sid),td=s&&(s.todos||[]).find(x=>x.t==tt);if(!td)return;td.d=f===undefined?!td.d:f;render();save();return td.d};
   if(set())undoBar('Song-Schritt erledigt: '+tt,()=>set(false))});
  v.querySelectorAll('[data-zst]').forEach(c=>c.onchange=()=>{const [id,i]=c.dataset.zst.split(':').map(Number),t=D.todos.find(x=>x.id==id),x=t&&t.s&&t.s[i];if(!x)return;x.d=c.checked;
