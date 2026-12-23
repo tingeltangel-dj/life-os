@@ -48,7 +48,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.61 (23.12. Tageszettel „Heute zu erledigen“ auf der Startseite)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.62 (23.12. Tageszettel: nur, was heute wirklich geht)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -1078,7 +1078,7 @@ function n5List(k){const li=(attr,ic,t,s,c)=>`<div class="n5li" ${attr}><i style
  if(k=='warten'){const L=[...(D.waits||[])].sort((a,b)=>(a.since||'9').localeCompare(b.since||'9'));return L.slice(0,5).map(w=>{const s0=since(w.since),s=s0!=null&&s0<0?null:s0;return li(`data-wt="${w.id}"`,'⏳',esc(w.who),(s==null?'':s==0?'seit heute · ':'seit '+s+' T. · ')+esc(w.next||w.what),s>=10?'var(--p1)':'')}).join('')+`<a class="n5more" href="#musik" data-jump="warteauf">Alle ${L.length} anzeigen →</a>`||'<div class="empty">Du wartest auf niemanden.</div>'}
  return ''}
 function n5Facts(){const F=[],o=open();
- o.filter(t=>t.d&&days(t.d)<0).slice(0,2).forEach(t=>F.push(['⚠️','Überfällig: '+t.t]));
+ o.filter(t=>heuteDran(t)&&days(t.d)<0).slice(0,2).forEach(t=>F.push(['⚠️','Überfällig: '+t.t]));
  const nx=EVX().filter(e=>days(e.d)>=1).sort((a,b)=>a.d.localeCompare(b.d))[0];if(nx)F.push(['📅',(days(nx.d)==1?'Morgen':'In '+days(nx.d)+' Tagen')+': '+nx.t]);
  const gig=EVX().filter(e=>e.gig&&days(e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];if(gig)F.push(['🎤','Nächster Gig '+(days(gig.d)==0?'heute':days(gig.d)==1?'morgen':'in '+days(gig.d)+' Tagen')+': '+gig.t.split(/[,(]/)[0].trim()]);
  SG().filter(s=>sFoc(s)).sort(sSort).slice(0,2).forEach(s=>{const n=sNext(s);if(n)F.push(['♫',s.t+': '+n])});
@@ -1118,11 +1118,15 @@ const K3K='los-k3';
 function k3State(){try{const s=JSON.parse(localStorage.getItem(K3K)||'{}');return s.d==T0&&Array.isArray(s.skip)?s:{d:T0,skip:[]}}catch(e){return{d:T0,skip:[]}}}
 function k3Save(s){try{localStorage.setItem(K3K,JSON.stringify(s))}catch(e){}}
 /* Eimer: Heute = überfällig oder heute fällig · Woche = nächste 7 Tage (+ wichtige ohne Datum) · Irgendwann = der Rest */
-function bucket(t){if(!t.d)return t.p==1?'woche':'irgendwann';const dd=days(t.d);return dd<=0?'heute':dd<=7?'woche':'irgendwann'}
+/* 0.62 (Kevin, 23.12.2026: „wirklich nur Sachen, die ich heute machen kann“): Was nur auf Arbeit geht, zählt an freien Tagen (Wochenende, Urlaub) nicht zu heute. */
+const nurArbeit=t=>t.a=='labor'||/\b(auf|in der) arbeit\b|arbeitspostfach|personalabteilung/i.test(t.t+' '+(t.x||''));
+const heuteGeht=t=>!nurArbeit(t)||!['frei','urlaub'].includes(shift(T0));
+const heuteDran=t=>!!t.d&&days(t.d)<=0&&heuteGeht(t);
+function bucket(t){if(!t.d)return t.p==1?'woche':'irgendwann';const dd=days(t.d);return dd<=0?(heuteGeht(t)?'heute':'woche'):dd<=7?'woche':'irgendwann'}
 /* „3 für heute“ (Kevins Entscheidung): überfällig → heute fällig → nächster Schritt vom Fokus-Song Prio 1. Nie etwas von morgen (Regel 0.47). */
 function k3Cands(){const o=open(),out=[];
- o.filter(t=>t.d&&days(t.d)<0).sort(pSort).forEach(t=>out.push({k:'t'+t.id,t}));
- o.filter(t=>t.d&&days(t.d)==0).sort(pSort).forEach(t=>out.push({k:'t'+t.id,t}));
+ o.filter(t=>heuteDran(t)&&days(t.d)<0).sort(pSort).forEach(t=>out.push({k:'t'+t.id,t}));
+ o.filter(t=>heuteDran(t)&&days(t.d)==0).sort(pSort).forEach(t=>out.push({k:'t'+t.id,t}));
  const s=SG().filter(x=>sFoc(x)&&x.st<7&&x.prio==1).sort(sSort)[0],n=s&&sNext(s);if(n)out.push({k:'s'+s.id,s,n});
  return out}
 function k3List(){const st=k3State(),A=k3Cands(),C=[...A.filter(c=>!st.skip.includes(c.k)),...st.skip.map(k=>A.find(c=>c.k==k)).filter(Boolean)];return{top:C.slice(0,3),rest:Math.max(0,C.length-3)}}   // getauschte Punkte rutschen ans Ende, nicht weg (Prüfer 08.12.)
@@ -1133,7 +1137,10 @@ function k3Row(c,swap){const sw=swap?`<button class="k3sw" data-k3sw="${c.k}" ti
   return `<div class="k3row">${hasT?`<button class="ck k3ck" data-k3song="${s.id}" aria-label="Erledigt"></button>`:'<i class="k3i">♫</i>'}<div class="t" data-song="${s.id}"><span class="tx">${esc(c.n)}</span><small><span style="color:var(--h-musik)">Song im Fokus</span> · ${esc(s.t)}</small></div>${sw}</div>`}
  const t=c.t,dd=days(t.d),ch=stepChip(t);
  return `<div class="k3row swp"><button class="ck k3ck" data-done="${t.id}" aria-label="Erledigt"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span><small><span style="color:${dd<0?'var(--red)':'var(--cy)'}">${dd<0?'überfällig · '+fd(t.d):'heute'}</span>${t.g?' · '+esc(t.g):''}${ch?' · '+ch:''}${t.cl?' · <span style="color:var(--cy)">dann Claude</span>':''}</small></div>${sw}</div>`}
-function k3Card(){const {top,rest}=k3List();
+/* 0.62: Gerät nicht verbunden und letzter Abgleich nicht von heute → keine alten Aufgaben als „heute“ zeigen, sondern sagen, was los ist */
+function altCard(){let l=0;try{l=+JSON.parse(localStorage.getItem('los-last')||'0')}catch(e){}if(LOS.hasTok()||(l&&iso(new Date(l))==T0))return '';
+ return `<div class="card h5c k3c" style="order:1" id="ztold"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute zu erledigen</span></h2><div class="empty">Dieses Gerät ist nicht verbunden${l?' (letzter Abgleich '+fd(iso(new Date(l)))+')':''}. Verbinde es, dann kommt dein aktueller Zettel.</div><button class="btn w" id="ztcon" style="width:100%">☁ Verbinden</button></div>`}
+function k3Card(){const alt=altCard();if(alt)return alt;const {top,rest}=k3List();
  return `<div class="card h5c k3c" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute zu erledigen</span><a href="#todos" data-jump="tb-heute">${rest?'+ '+rest+' weitere →':'Alle To-dos →'}</a></h2>
  ${top.map(c=>k3Row(c,rest>0)).join('')||'<div class="empty">Heute ist nichts fällig – Zeit fürs Studio 🎛</div>'}<small class="zth">Noch kein Zettel für heute, das hier ist das Dringendste. Schreib Claude „Guten Morgen“, dann kommt er.</small></div>`}
 /* ---------- 0.61 Tageszettel (Kevin, 23.12.2026): ersetzt „3 für heute“ ----------
@@ -1153,12 +1160,12 @@ function ztRow(c){const w=c.p.w?'<span style="color:var(--p1)">★ ganz wichtig<
  return `<div class="k3row ${c.done?'dn':'swp'}">${ck(`data-done="${t.id}"`)}<div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span>${c.done?'':`<small>${[w,h,t.g?esc(t.g):''].filter(Boolean).join(' · ')}</small>`}</div></div>
  ${!c.done&&S.length?`<div class="zts">${S.map((x,i)=>`<label class="${x.d?'on':''}"><input type="checkbox" data-zst="${t.id}:${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label>`).join('')}</div>`:''}`}
 function zettelCard(){const z=ztData(),B=z?ztItems(z):[];if(!B.length)return k3Card();
- const A=B.flatMap(b=>b.L),n=A.filter(c=>c.done).length,on=new Set(A.filter(c=>c.t).map(c=>c.t.id)),rest=open().filter(t=>t.d&&days(t.d)<=0&&!on.has(t.id)).length;
+ const A=B.flatMap(b=>b.L),n=A.filter(c=>c.done).length,on=new Set(A.filter(c=>c.t).map(c=>c.t.id)),rest=open().filter(t=>heuteDran(t)&&!on.has(t.id)).length;
  return `<div class="card h5c k3c ztc" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute zu erledigen <span class="chip">${n}/${A.length}</span></span><a href="#todos" data-jump="tb-heute">${rest?'+ '+rest+' weitere →':'Alle To-dos →'}</a></h2>
  <div class="ztb"><i style="width:${Math.round(100*n/A.length)}%"></i></div>
  ${B.map(b=>`<div class="k5g">${esc((b.i+' '+b.t).trim())}</div>${b.L.map(ztRow).join('')}`).join('')}
  ${n==A.length?'<div class="empty">Alles geschafft 🎉</div>':''}</div>`}
-function bindZettel(){const v=$('v');
+function bindZettel(){const v=$('v');if($('ztcon'))$('ztcon').onclick=()=>LOS.panel();
  v.querySelectorAll('[data-zsong]').forEach(b=>b.onclick=e=>{e.stopPropagation();const sid=+b.dataset.zsong,tt=b.dataset.zt,set=f=>{const s=SG().find(x=>x.id==sid),td=s&&(s.todos||[]).find(x=>x.t==tt);if(!td)return;td.d=f===undefined?!td.d:f;render();save();return td.d};
   if(set())undoBar('Song-Schritt erledigt: '+tt,()=>set(false))});
  v.querySelectorAll('[data-zst]').forEach(c=>c.onchange=()=>{const [id,i]=c.dataset.zst.split(':').map(Number),t=D.todos.find(x=>x.id==id),x=t&&t.s&&t.s[i];if(!x)return;x.d=c.checked;

@@ -773,6 +773,7 @@
         try { await writeNotes(m) } catch (e) { console.warn('Notizen', e) }
       }
       LS.set('last', Date.now()); setStatus('ok');
+      if (document.getElementById('ztold') && LOS.hooks && LOS.hooks.render && !(LOS.hooks.busy && LOS.hooks.busy())) LOS.hooks.render();   // 0.62: „nicht verbunden“-Karte wegräumen
     } catch (e) {
       if (e.auth) setStatus('login');
       else if (e.code === 'VAULT_MISSING' || e.code === 'VAULT_BACKUP') { LS.del('ids'); setStatus('vault', e.code) }
