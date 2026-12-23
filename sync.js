@@ -302,6 +302,34 @@
     return r.n > 0;
   }
 
+  /* ---------- 0.61 Tageszettel (23.12.2026) ----------
+     Claude legt „Tageszettel JJJJ-MM-TT HHMM.json“ in den Ordner Life OS (immer eine NEUE Datei, das geht auch vom Handy-Chat aus).
+     Der neueste gilt. Danach heißt die Datei „Erledigt – …“, wie beim Cloud-Eingang. Aufbau: siehe app.js → 0.61. */
+  function zettelApply(D, z) {
+    if (!D || !Array.isArray(D.todos) || !z || !/^\d{4}-\d{2}-\d{2}$/.test(z.tag || '') || !Array.isArray(z.bloecke)) return false;
+    let cur = null; try { cur = JSON.parse(D.zettel || 'null') } catch (e) { }
+    if (cur && cur.tag > z.tag) return false;
+    for (const b of z.bloecke) for (const p of (b && Array.isArray(b.p) ? b.p : [])) {
+      const m = String(p && p.id || '').match(/^T(\d+)$/), t = m && D.todos.find(x => x.id === +m[1]);
+      if (!t || !Array.isArray(p.s)) continue;
+      const old = Array.isArray(t.s) ? t.s : [], L = p.s.map(x => String(x || '').trim()).filter(Boolean);
+      if (L.length) t.s = L.map(x => { const o = old.find(y => y.t === x); return { t: x, d: !!(o && o.d) } });
+    }
+    D.zettel = J(z); return true;
+  }
+  async function zettelPull(m) {
+    const fs = (await find(`name contains 'Tageszettel' and '${m.folder}' in parents and trashed=false`)).filter(f => /^Tageszettel \d{4}-\d{2}-\d{2}.*\.json$/.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+    let n = 0;
+    for (const f of fs) {
+      if (LOS.hooks && LOS.hooks.busy && LOS.hooks.busy()) break;
+      let z; try { z = JSON.parse(await download(f.id)) } catch (e) { if (e.auth) throw e; console.warn('Tageszettel kaputt', f.name); continue }
+      await api(DA + '/' + f.id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: J({ name: 'Erledigt – ' + f.name }) });
+      if (zettelApply(LOS.data, z)) n++;
+      LS.set('data', clean(LOS.data));
+    }
+    return n;
+  }
+
   /* ---------- Notizen für Obsidian ---------- */
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h };
   const bodyOf = s => s.replace(/\(Stand [^)]*\)/, ''); // Zeitstempel zählt nicht als Änderung
@@ -737,6 +765,7 @@
         try { ch = (await cloudMailCheck(m)) > 0 || ch } catch (e) { console.warn('Mail-Check', e) }
         // 0.57 (11.12.2026): Kanal-Zentrale abgeschaltet – kz.json wird nicht mehr geholt.
         try { ch = (await detPull(m)) || ch } catch (e) { console.warn('Claude-Details', e) }
+        try { ch = (await zettelPull(m)) > 0 || ch } catch (e) { console.warn('Tageszettel', e) }
         // Abos/Kündigungen erst NACH dem Zusammenführen eintragen (frischer Stand → keine doppelten Einträge von zwei Geräten)
         try { if (!pending && LOS.hooks && LOS.hooks.mcAuto && !(LOS.hooks.busy && LOS.hooks.busy())) ch = (LOS.hooks.mcAuto() > 0) || ch } catch (e) { console.warn('Mail-Check Automatik', e) }
         try { ch = (await pullMails(opts.mails)) || ch } catch (e) { console.warn('Gmail', e) }
@@ -812,6 +841,6 @@
     cfg: CFG, data: LS.get('data', null), hooks: null, started: false,
     changed, sync, login, trySilent, logout, badge, panel, gmailMarkRead, queueRead, setStatus,
     mailHub, gmailThread, mailTexts, mailCache: () => { if (!mhMem) { const h = LS.get('mhub', null); if (h && h.ver === 3) mhMem = h } return mhMem }, gmailOpenRead, _parseMailNote: parseMailNote,
-    _merge3: merge3, _eq: eq, hasTok, kzFile, kz: () => kzData, detApply
+    _merge3: merge3, _eq: eq, hasTok, kzFile, kz: () => kzData, detApply, zettelApply
   };
 })();

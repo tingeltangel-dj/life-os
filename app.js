@@ -11,7 +11,9 @@ const WDL=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Sams
 const fd=s=>{const d=P(s);return WD[d.getDay()]+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'};
 const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const WK=iso(monday(TODAY));
-function shift(s){const ex=D.shifts.exc[s];const d=P(s),wd=d.getDay();if(ex)return ex;if(wd==0||wd==6)return 'frei';
+function shift(s){const ex=D.shifts.exc[s];const d=P(s),wd=d.getDay();if(ex)return ex;
+ if(D.events.some(e=>/^\s*urlaub/i.test(e.t)&&evOn(e,s)))return 'urlaub';   // 0.61: Urlaub, der nur als Termin eingetragen ist, zählt auch (stand am 23.12. trotz Urlaub als Spätschicht da)
+ if(wd==0||wd==6)return 'frei';
  const w=Math.round((monday(d)-P(D.shifts.base))/(7*864e5));return(Math.abs(w)%2==0)?D.shifts.baseType:(D.shifts.baseType=='früh'?'spät':'früh')}
 const SH={früh:['Frühschicht','fr','6:00–14:30'],spät:['Spätschicht','sp','ab 13 Uhr, ~23 Uhr zu Hause'],urlaub:['Urlaub','ur','frei'],frei:['Wochenende','ur','frei'],tag:['Tagschicht','fr','9–17 Uhr']};
 const PG={läuft:['▶ Läuft','LÄUFT',['läuft']],queue:['⏳ Warteschlange','WARTESCHLANGE',['bald','idee']],steht:['⏸ Steht gerade','STEHT GERADE',['pause']],fertig:['✓ Fertig','FERTIG',['fertig']]};
@@ -46,7 +48,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.60 (12.12. Wochenplan in der Tagesleiste + Wochen-Score)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.61 (23.12. Tageszettel „Heute zu erledigen“ auf der Startseite)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -1063,8 +1065,9 @@ function n5Nodes(){const o=open(),t=ftot(),od=o.filter(x=>x.d&&days(x.d)<0).leng
   {k:'warten',n:'Warte auf',c:'var(--h-warten)',f:W.length+' offen',hot:oldW&&since(oldW.since)>=10,sub:oldW?'längste '+since(oldW.since)+' T.':''}]}
 function n5List(k){const li=(attr,ic,t,s,c)=>`<div class="n5li" ${attr}><i style="${c?'color:'+c:''}">${ic}</i><div><b>${t}</b>${s?`<small>${s}</small>`:''}</div></div>`;
  const more=(h,txt)=>`<a class="n5more" href="${h}">${txt} →</a>`;
- if(k=='todos'){const L=open().sort((a,b)=>a.p-b.p||(a.d||'9').localeCompare(b.d||'9'));return L.slice(0,5).map(t=>{const dd=t.d?days(t.d):null;
-  return li(`data-ed="${t.id}"`,'●',esc(t.t),[t.g,dd==null?'':dd<0?'überfällig · '+fd(t.d):dd==0?'heute':dd==1?'morgen':fd(t.d)].filter(Boolean).map(esc).join(' · '),PC(t.p))}).join('')+more('#todos','Alle '+L.length+' To-dos')}
+ if(k=='todos'){const Z=ztIds(),L=open().filter(t=>!Z.has(t.id)).sort((a,b)=>a.p-b.p||(a.d||'9').localeCompare(b.d||'9'));   // 0.61: was auf dem Tageszettel steht, nicht daneben nochmal
+  return L.slice(0,5).map(t=>{const dd=t.d?days(t.d):null;
+  return li(`data-ed="${t.id}"`,'●',esc(t.t),[t.g,dd==null?'':dd<0?'überfällig · '+fd(t.d):dd==0?'heute':dd==1?'morgen':fd(t.d)].filter(Boolean).map(esc).join(' · '),PC(t.p))}).join('')+more('#todos','Alle '+open().length+' To-dos')}
  if(k=='kalender'){const L=EVX().filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));return L.slice(0,5).map(e=>li(`data-eve="${e.id}"`,e.gig?'🎤':e.dl?'⏰':'📅',esc(e.t),fd(e.d)+' · '+(days(e.d)<=0?'heute':days(e.d)==1?'morgen':'in '+days(e.d)+' T.'))).join('')+more('#kalender','Zum Kalender')}
  if(k=='musik'){const L=SG().filter(s=>sFoc(s)).sort(sSort),ig=(D.kpis||[]).find(x=>x.id=='ig');
   return L.slice(0,4).map(s=>li(`data-song="${s.id}"`,'♫',esc((s.prio?s.prio+'. ':'')+s.t),esc(SST[s.st][0])+(sNext(s)?' → '+esc(sNext(s)):''),SST[s.st][1])).join('')+(ig?li('data-n5go="#musik"','📸',esc(ig.v)+' Instagram-Follower',esc(ig.s)):'')+more('#musik','Alle Songs')}
@@ -1131,15 +1134,46 @@ function k3Row(c,swap){const sw=swap?`<button class="k3sw" data-k3sw="${c.k}" ti
  const t=c.t,dd=days(t.d),ch=stepChip(t);
  return `<div class="k3row swp"><button class="ck k3ck" data-done="${t.id}" aria-label="Erledigt"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span><small><span style="color:${dd<0?'var(--red)':'var(--cy)'}">${dd<0?'überfällig · '+fd(t.d):'heute'}</span>${t.g?' · '+esc(t.g):''}${ch?' · '+ch:''}${t.cl?' · <span style="color:var(--cy)">dann Claude</span>':''}</small></div>${sw}</div>`}
 function k3Card(){const {top,rest}=k3List();
- return `<div class="card h5c k3c" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>3 für heute</span><a href="#todos" data-jump="tb-heute">${rest?'+ '+rest+' weitere →':'Alle To-dos →'}</a></h2>
- ${top.map(c=>k3Row(c,rest>0)).join('')||'<div class="empty">Heute ist nichts fällig – Zeit fürs Studio 🎛</div>'}</div>`}
+ return `<div class="card h5c k3c" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute zu erledigen</span><a href="#todos" data-jump="tb-heute">${rest?'+ '+rest+' weitere →':'Alle To-dos →'}</a></h2>
+ ${top.map(c=>k3Row(c,rest>0)).join('')||'<div class="empty">Heute ist nichts fällig – Zeit fürs Studio 🎛</div>'}<small class="zth">Noch kein Zettel für heute, das hier ist das Dringendste. Schreib Claude „Guten Morgen“, dann kommt er.</small></div>`}
+/* ---------- 0.61 Tageszettel (Kevin, 23.12.2026): ersetzt „3 für heute“ ----------
+   Claude legt nach dem Guten-Morgen-Bericht „Tageszettel JJJJ-MM-TT HHMM.json“ in den Ordner Life OS (Einlesen: sync.js → zettelPull):
+   {"tag":"2026-12-23","bloecke":[{"i":"🎁","t":"Zuerst","p":[{"id":"T123","s":["Schritt"],"w":1},{"id":"S45","t":"genauer Text des Song-Schritts","h":"Hinweis"}]}]}
+   Der Zettel zeigt nur auf echte To-dos (T) und Song-Schritte (S): Abhaken hier = abgehakt überall, nichts steht doppelt in den Daten.
+   Liegt in life-os.json als Text (D.zettel), damit zwei Geräte ihn nie halb mischen. Bis 5 Uhr früh gilt noch der von gestern (Nachtschicht im Studio). */
+function ztData(){let z;try{z=JSON.parse(D.zettel||'null')}catch(e){}if(!z||!Array.isArray(z.bloecke))return null;
+ if(z.tag==T0)return z;const y=new Date(TODAY);y.setDate(y.getDate()-1);return z.tag==iso(y)&&new Date().getHours()<5?z:null}
+function ztItems(z){return z.bloecke.map(b=>({i:b.i||'',t:b.t||'',L:(Array.isArray(b.p)?b.p:[]).map(p=>{const m=String(p&&p.id||'').match(/^([TS])(\d+)$/);if(!m)return null;
+  if(m[1]=='T'){const t=D.todos.find(x=>x.id==+m[2]);return t&&(t.done||!t.d||t.d<=z.tag)?{p,t,done:!!t.done}:null}   // auf einen anderen Tag verschoben → fällt vom Zettel
+  const s=SG().find(x=>x.id==+m[2]),td=s&&(s.todos||[]).find(x=>x.t==p.t);return td?{p,s,td,done:!!td.d}:null}).filter(Boolean)})).filter(b=>b.L.length)}
+const ztIds=()=>{const z=ztData();return new Set(z?ztItems(z).flatMap(b=>b.L).filter(c=>c.t).map(c=>c.t.id):[])};
+function ztRow(c){const w=c.p.w?'<span style="color:var(--p1)">★ ganz wichtig</span>':'',h=c.p.h?esc(c.p.h):'',ck=a=>`<button class="ck k3ck ${c.done?'on':''}" ${a} aria-label="${c.done?'Wieder öffnen':'Erledigt'}">${c.done?'✓':''}</button>`;
+ if(c.s)return `<div class="k3row ${c.done?'dn':''}">${ck(`data-zsong="${c.s.id}" data-zt="${esc(c.td.t)}"`)}<div class="t" data-song="${c.s.id}"><span class="tx">${esc(c.s.t)}: ${esc(c.td.t)}</span>${c.done?'':`<small>${[w,h].filter(Boolean).join(' · ')}</small>`}</div></div>`;
+ const t=c.t,S=t.s||[];
+ return `<div class="k3row ${c.done?'dn':'swp'}">${ck(`data-done="${t.id}"`)}<div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span>${c.done?'':`<small>${[w,h,t.g?esc(t.g):''].filter(Boolean).join(' · ')}</small>`}</div></div>
+ ${!c.done&&S.length?`<div class="zts">${S.map((x,i)=>`<label class="${x.d?'on':''}"><input type="checkbox" data-zst="${t.id}:${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label>`).join('')}</div>`:''}`}
+function zettelCard(){const z=ztData(),B=z?ztItems(z):[];if(!B.length)return k3Card();
+ const A=B.flatMap(b=>b.L),n=A.filter(c=>c.done).length,on=new Set(A.filter(c=>c.t).map(c=>c.t.id)),rest=open().filter(t=>t.d&&days(t.d)<=0&&!on.has(t.id)).length;
+ return `<div class="card h5c k3c ztc" style="order:1"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute zu erledigen <span class="chip">${n}/${A.length}</span></span><a href="#todos" data-jump="tb-heute">${rest?'+ '+rest+' weitere →':'Alle To-dos →'}</a></h2>
+ <div class="ztb"><i style="width:${Math.round(100*n/A.length)}%"></i></div>
+ ${B.map(b=>`<div class="k5g">${esc((b.i+' '+b.t).trim())}</div>${b.L.map(ztRow).join('')}`).join('')}
+ ${n==A.length?'<div class="empty">Alles geschafft 🎉</div>':''}</div>`}
+function bindZettel(){const v=$('v');
+ v.querySelectorAll('[data-zsong]').forEach(b=>b.onclick=e=>{e.stopPropagation();const sid=+b.dataset.zsong,tt=b.dataset.zt,set=f=>{const s=SG().find(x=>x.id==sid),td=s&&(s.todos||[]).find(x=>x.t==tt);if(!td)return;td.d=f===undefined?!td.d:f;render();save();return td.d};
+  if(set())undoBar('Song-Schritt erledigt: '+tt,()=>set(false))});
+ v.querySelectorAll('[data-zst]').forEach(c=>c.onchange=()=>{const [id,i]=c.dataset.zst.split(':').map(Number),t=D.todos.find(x=>x.id==id),x=t&&t.s&&t.s[i];if(!x)return;x.d=c.checked;
+  if(c.checked&&!t.done&&!t.cl&&!t.rep&&t.s.every(y=>y.d)){tick(t);render();save();   // letzter Schritt fertig → ganzes To-do abgehakt; Rückgängig öffnet beides wieder
+   return undoBar('✓ Erledigt: '+t.t,()=>{const t2=D.todos.find(y=>y.id==id);if(!t2)return;t2.done=false;delete t2.at;if(t2.s&&t2.s[i])t2.s[i].d=false;render();save()})}
+  render();save()})}
 /* Wartet auf dein OK: alles, was Kevin freigeben muss, als Zahl. Antippen öffnet die Liste. */
 function okCard(){let m=0;try{m=mcOpen().length}catch(e){}
+ if(!m)return '';   // 0.61: leere Karte weglassen
  const T=[[m,'✉','Mail-Vorschläge','#mails']];   // 0.57: Kanal-Zentrale raus (Psychemist läuft nur noch in der Fabrik am PC)
  return `<div class="card h5c okc" style="order:2"><h2><span><i class="ico" style="--c:var(--p1)">✋</i>Wartet auf dein OK</span></h2>
  ${T.some(x=>x[0]>0)?`<div class="oktl">${T.map(([n,ic,l,h])=>`<a class="okt ${n?'':'z'}" href="${h}"><b>${n}</b><span>${ic} ${l}</span></a>`).join('')}</div>`:'<div class="empty">Nichts wartet auf dich ✓</div>'}</div>`}
 function heuteKal(){const tm=new Date(TODAY);tm.setDate(tm.getDate()+1);const ST=SH[shift(iso(tm))]||SH.frei;
  const evs=EVX().filter(e=>evOn(e,T0)&&!/urlaub/i.test(e.t)).sort((a,b)=>(a.z||'99').localeCompare(b.z||'99')),sd=SG().filter(s=>s.dl&&s.st<7&&days(s.dl)<=0);
+ if(!evs.length&&!sd.length)return '';   // 0.61: leere Karte weglassen
  return `<div class="card h5c" style="order:3"><h2><span><i class="ico" style="--c:var(--h-kalender)">▦</i>Heute im Kalender</span><a href="#kalender">Morgen: ${esc(ST[0])} →</a></h2>
  ${evs.map(h5Ev).join('')}${sd.map(s=>`<div class="h5row ev5" data-song="${s.id}"><i>⏰</i><div class="t">Song-Deadline: ${esc(s.t)}${days(s.dl)<0?`<small style="color:var(--red)">überfällig · ${fd(s.dl)}</small>`:''}</div></div>`).join('')}
  ${!evs.length&&!sd.length?'<div class="empty">Heute keine Termine.</div>':''}</div>`}
@@ -1239,8 +1273,8 @@ function handOff(t){const txt=handText(t);const show=ok=>{sheet(`<div class="row
  if(!t.done)tick(t);t.ho=T0;save();
  try{navigator.clipboard.writeText(txt).then(()=>show(true),()=>show(false))}catch(e){show(false)}}
 function vStart(){
- $('v').innerHTML=`<div class="h5 k5">${dayBar()}<div class="h5col">${k3Card()}${okCard()}${heuteKal()}${songsCard()}</div><div class="h5col">${scoreCard()}${waitCard()}${nexusCard().replace('style="order:2"','style="order:6"')}</div></div>${claudeLine()}`;
- bindTodos();bindEv($('v'));bindExt();bindNexus5();bindK3();plCenter();
+ $('v').innerHTML=`<div class="h5 k5">${dayBar()}<div class="h5col">${zettelCard()}${okCard()}${heuteKal()}${songsCard()}</div><div class="h5col">${scoreCard()}${waitCard()}${nexusCard().replace('style="order:2"','style="order:6"')}</div></div>${claudeLine()}`;
+ bindTodos();bindEv($('v'));bindExt();bindNexus5();bindK3();bindZettel();plCenter();
  $('h5ci').onclick=claudeSheet;
 }
 function vTodos(){
