@@ -48,7 +48,7 @@ const fsum=l=>l.filter(active).reduce((a,x)=>a+(+x.b||0),0);
 function ftot(){const F=D.fin,e=fsum(F.einnahmen),a=fsum(F.monat),j=fsum(F.jaehrlich)/12;return{e,a,j,r:e-a-j}}
 let ftab='monat';
 
-const APPV='0.63 (23.12. Tageszettel: Gruppen zum Zuklappen)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
+const APPV='0.64 (24.12. Knopf „Mit Claude starten“ an To-dos)';   // Kevin: bis zur offiziellen 1.0 immer 0.x zählen
 const IC={start:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
  todos:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
  kalender:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -919,7 +919,7 @@ function tgRow(e){if(!e.g)return todoRow(e.t).replace('class="item','class="tc i
  return `<div class="tdg ${on?'on':''}"><button class="tdgh" data-tg="${esc(e.key)}"><span class="tdga">${on?'▾':'▸'}</span><span class="t">${esc(e.g)}<small><span class="chip">${e.M.length} ${e.M.length==1?'Punkt':'Punkte'}</span><span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>${nd?`<span class="chip" style="${dd<0?'color:var(--red)':dd<=1?'color:var(--cy)':''}">nächstes: ${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(nd):fd(nd)}</span>`:''}</small></span></button>${on?`<div class="tdgb">${e.M.map(t=>todoRow(t,false).replace('class="item','class="tc item')).join('')}</div>`:''}</div>`}
 function bindTg(root=document){root.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const g=b.dataset.tg;tgOpen[g]=!tgOpen[g];if(!tgOpen[g])delete tgOpen[g];tgSave();render()})}
 function todoRow(t,showArea=true){const a=AR(t.a),dd=t.d?days(t.d):null;
- return `<div class="item ${t.done?'done':''}"><button class="ck ${t.done?'on':''}" data-done="${t.id}">${t.done?'✓':''}</button><div class="t">${esc(t.t)}<small>${showArea?`<span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>`:''}${t.rep?`<span class="chip" style="color:var(--amb)">↻ ${REP[t.rep][0]}</span>`:''}${t.d?`<span class="chip" style="${dd<0&&!t.done?'color:var(--red)':dd<=1?'color:var(--cy)':''}">${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(t.d):fd(t.d)}</span>`:''}</small></div><button class="x" data-ed="${t.id}">✎</button></div>`}
+ return `<div class="item ${t.done?'done':''}"><button class="ck ${t.done?'on':''}" data-done="${t.id}">${t.done?'✓':''}</button><div class="t">${esc(t.t)}<small>${showArea?`<span class="chip" style="color:${a.c}">${a.i} ${esc(a.n)}</span>`:''}${t.rep?`<span class="chip" style="color:var(--amb)">↻ ${REP[t.rep][0]}</span>`:''}${t.d?`<span class="chip" style="${dd<0&&!t.done?'color:var(--red)':dd<=1?'color:var(--cy)':''}">${dd==0?'heute':dd==1?'morgen':dd<0?'überfällig · '+fd(t.d):fd(t.d)}</span>`:''}</small>${csBtn(t)}</div><button class="x" data-ed="${t.id}">✎</button></div>`}
 function bindTodos(){document.querySelectorAll('#v [data-done]').forEach(b=>b.onclick=e=>{e.stopPropagation();tickU(D.todos.find(x=>x.id==+b.dataset.done))});
  document.querySelectorAll('#v [data-ed]').forEach(b=>b.onclick=()=>todoSheet(+b.dataset.ed));bindTg($('v'))}
 function focusList(){const o=open();const due=o.filter(t=>t.d&&days(t.d)<=2).sort((a,b)=>a.d.localeCompare(b.d));const hi=o.filter(t=>t.p==1&&!due.includes(t));return[...due,...hi].slice(0,6)}
@@ -1063,11 +1063,11 @@ function n5Nodes(){const o=open(),t=ftot(),od=o.filter(x=>x.d&&days(x.d)<0).leng
   {k:'mails',n:'Mails',c:'var(--cy)',f:mc.length?mc.length+' offen':'alles durch',hot:mc.length>0},
   {k:'finanzen',n:'Geld',c:'var(--h-finanzen)',f:eur(t.r).replace(',00','').replace(/,\d\d €/,' €')+' frei',hot:t.r<0},
   {k:'warten',n:'Warte auf',c:'var(--h-warten)',f:W.length+' offen',hot:oldW&&since(oldW.since)>=10,sub:oldW?'längste '+since(oldW.since)+' T.':''}]}
-function n5List(k){const li=(attr,ic,t,s,c)=>`<div class="n5li" ${attr}><i style="${c?'color:'+c:''}">${ic}</i><div><b>${t}</b>${s?`<small>${s}</small>`:''}</div></div>`;
+function n5List(k){const li=(attr,ic,t,s,c,x)=>`<div class="n5li" ${attr}><i style="${c?'color:'+c:''}">${ic}</i><div><b>${t}</b>${s?`<small>${s}</small>`:''}${x||''}</div></div>`;
  const more=(h,txt)=>`<a class="n5more" href="${h}">${txt} →</a>`;
  if(k=='todos'){const Z=ztIds(),L=open().filter(t=>!Z.has(t.id)).sort((a,b)=>a.p-b.p||(a.d||'9').localeCompare(b.d||'9'));   // 0.61: was auf dem Tageszettel steht, nicht daneben nochmal
   return L.slice(0,5).map(t=>{const dd=t.d?days(t.d):null;
-  return li(`data-ed="${t.id}"`,'●',esc(t.t),[t.g,dd==null?'':dd<0?'überfällig · '+fd(t.d):dd==0?'heute':dd==1?'morgen':fd(t.d)].filter(Boolean).map(esc).join(' · '),PC(t.p))}).join('')+more('#todos','Alle '+open().length+' To-dos')}
+  return li(`data-ed="${t.id}"`,'●',esc(t.t),[t.g,dd==null?'':dd<0?'überfällig · '+fd(t.d):dd==0?'heute':dd==1?'morgen':fd(t.d)].filter(Boolean).map(esc).join(' · '),PC(t.p),csBtn(t))}).join('')+more('#todos','Alle '+open().length+' To-dos')}
  if(k=='kalender'){const L=EVX().filter(e=>days(e.e||e.d)>=0).sort((a,b)=>a.d.localeCompare(b.d));return L.slice(0,5).map(e=>li(`data-eve="${e.id}"`,e.gig?'🎤':e.dl?'⏰':'📅',esc(e.t),fd(e.d)+' · '+(days(e.d)<=0?'heute':days(e.d)==1?'morgen':'in '+days(e.d)+' T.'))).join('')+more('#kalender','Zum Kalender')}
  if(k=='musik'){const L=SG().filter(s=>sFoc(s)).sort(sSort),ig=(D.kpis||[]).find(x=>x.id=='ig');
   return L.slice(0,4).map(s=>li(`data-song="${s.id}"`,'♫',esc((s.prio?s.prio+'. ':'')+s.t),esc(SST[s.st][0])+(sNext(s)?' → '+esc(sNext(s)):''),SST[s.st][1])).join('')+(ig?li('data-n5go="#musik"','📸',esc(ig.v)+' Instagram-Follower',esc(ig.s)):'')+more('#musik','Alle Songs')}
@@ -1136,7 +1136,7 @@ function k3Row(c,swap){const sw=swap?`<button class="k3sw" data-k3sw="${c.k}" ti
  if(c.s){const s=c.s,hasT=(s.todos||[]).some(x=>!x.d);
   return `<div class="k3row">${hasT?`<button class="ck k3ck" data-k3song="${s.id}" aria-label="Erledigt"></button>`:'<i class="k3i">♫</i>'}<div class="t" data-song="${s.id}"><span class="tx">${esc(c.n)}</span><small><span style="color:var(--h-musik)">Song im Fokus</span> · ${esc(s.t)}</small></div>${sw}</div>`}
  const t=c.t,dd=days(t.d),ch=stepChip(t);
- return `<div class="k3row swp"><button class="ck k3ck" data-done="${t.id}" aria-label="Erledigt"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span><small><span style="color:${dd<0?'var(--red)':'var(--cy)'}">${dd<0?'überfällig · '+fd(t.d):'heute'}</span>${t.g?' · '+esc(t.g):''}${ch?' · '+ch:''}${t.cl?' · <span style="color:var(--cy)">dann Claude</span>':''}</small></div>${sw}</div>`}
+ return `<div class="k3row swp"><button class="ck k3ck" data-done="${t.id}" aria-label="Erledigt"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span><small><span style="color:${dd<0?'var(--red)':'var(--cy)'}">${dd<0?'überfällig · '+fd(t.d):'heute'}</span>${t.g?' · '+esc(t.g):''}${ch?' · '+ch:''}${t.cl?' · <span style="color:var(--cy)">dann Claude</span>':''}</small>${csBtn(t)}</div>${sw}</div>`}
 /* 0.62: Gerät nicht verbunden und letzter Abgleich nicht von heute → keine alten Aufgaben als „heute“ zeigen, sondern sagen, was los ist */
 function altCard(){let l=0;try{l=+JSON.parse(localStorage.getItem('los-last')||'0')}catch(e){}if(LOS.hasTok()||(l&&iso(new Date(l))==T0))return '';
  return `<div class="card h5c k3c" style="order:1" id="ztold"><h2><span><i class="ico" style="--c:var(--h-leben)">☀</i>Heute zu erledigen</span></h2><div class="empty">Dieses Gerät ist nicht verbunden${l?' (letzter Abgleich '+fd(iso(new Date(l)))+')':''}. Verbinde es, dann kommt dein aktueller Zettel.</div><button class="btn w" id="ztcon" style="width:100%">☁ Verbinden</button></div>`}
@@ -1157,7 +1157,7 @@ const ztIds=()=>{const z=ztData();return new Set(z?ztItems(z).flatMap(b=>b.L).fi
 function ztRow(c){const w=c.p.w?'<span style="color:var(--p1)">★ ganz wichtig</span>':'',h=c.p.h?esc(c.p.h):'',ck=a=>`<button class="ck k3ck ${c.done?'on':''}" ${a} aria-label="${c.done?'Wieder öffnen':'Erledigt'}">${c.done?'✓':''}</button>`;
  if(c.s)return `<div class="k3row ${c.done?'dn':''}">${ck(`data-zsong="${c.s.id}" data-zt="${esc(c.td.t)}"`)}<div class="t" data-song="${c.s.id}"><span class="tx">${esc(c.s.t)}: ${esc(c.td.t)}</span>${c.done?'':`<small>${[w,h].filter(Boolean).join(' · ')}</small>`}</div></div>`;
  const t=c.t,S=t.s||[];
- return `<div class="k3row ${c.done?'dn':'swp'}">${ck(`data-done="${t.id}"`)}<div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span>${c.done?'':`<small>${[w,h,t.g?esc(t.g):''].filter(Boolean).join(' · ')}</small>`}</div></div>
+ return `<div class="k3row ${c.done?'dn':'swp'}">${ck(`data-done="${t.id}"`)}<div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span>${c.done?'':`<small>${[w,h,t.g?esc(t.g):''].filter(Boolean).join(' · ')}</small>`+csBtn(t)}</div></div>
  ${!c.done&&S.length?`<div class="zts">${S.map((x,i)=>`<label class="${x.d?'on':''}"><input type="checkbox" data-zst="${t.id}:${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label>`).join('')}</div>`:''}`}
 /* 0.63 (Kevin, 23.12.2026): Gruppen zuklappbar, am Anfang alle offen. Merkt sich das Gerät nur für diesen Zettel, der nächste startet wieder offen. */
 const ZTK='los-ztzu';let ztZuS=(()=>{try{return JSON.parse(localStorage.getItem(ZTK)||'null')}catch(e){return null}})();
@@ -1220,7 +1220,7 @@ function tickU(t){if(!t)return;const id=t.id,was=t.done,rep=!!t.rep,old={d:t.d,l
 /* ---------- To-dos: Heute / Woche / Irgendwann ---------- */
 function tdRow(t,showG=true){const dd=t.d?days(t.d):null,od=dd!=null&&dd<0,ch=stepChip(t);
  return `<div class="item swp k5r ${od?'od':''}"><button class="ck" data-done="${t.id}" aria-label="Erledigt"></button><div class="t" data-ed="${t.id}"><span class="tx">${esc(t.t)}</span><small>${t.d?`<span class="chip" style="${od?'color:var(--red)':dd<=1?'color:var(--cy)':''}">${dd==0?'heute':dd==1?'morgen':od?'überfällig · '+fd(t.d):fd(t.d)}</span>`:''}${t.rep?`<span class="chip" style="color:var(--amb)">↻ ${REP[t.rep][0]}</span>`:''}${showG&&t.g?`<span class="chip">${esc(t.g)}</span>`:''}${ch?`<span class="chip">${ch}</span>`:''}${t.cl?'<span class="chip" style="color:var(--cy)">→ dann Claude</span>':''}</small>
- ${od?`<div class="odb">${t.rep?'':`<button type="button" data-odok="${t.id}">✓ Erledigt</button>`}<button type="button" data-odmo="${t.id}">→ Morgen</button>${t.rep?`<button type="button" data-odok="${t.id}">↻ Überspringen</button>`:`<button type="button" data-odweg="${t.id}">✕ Weg</button>`}</div>`:''}</div><button class="x" data-ed="${t.id}" aria-label="Bearbeiten">✎</button></div>`}
+ ${od?`<div class="odb">${t.rep?'':`<button type="button" data-odok="${t.id}">✓ Erledigt</button>`}<button type="button" data-odmo="${t.id}">→ Morgen</button>${t.rep?`<button type="button" data-odok="${t.id}">↻ Überspringen</button>`:`<button type="button" data-odweg="${t.id}">✕ Weg</button>`}${csBtn(t)}</div>`:csBtn(t)}</div><button class="x" data-ed="${t.id}" aria-label="Bearbeiten">✎</button></div>`}
 function tdGrouped(L){const S=[...L].sort((a,b)=>(a.g?1:0)-(b.g?1:0)||String(a.g||'').localeCompare(String(b.g||''),'de')||pSort(a,b));let cur=null,out='';
  S.forEach(t=>{const g=t.g||'';if(g!==cur){cur=g;out+=`<div class="k5g">${g?esc(g):'Einzelne Punkte'}</div>`}out+=tdRow(t,false)});return out}
 function weekEvs(){const out=[];
@@ -1285,6 +1285,62 @@ function handOff(t){const txt=handText(t);const show=ok=>{sheet(`<div class="row
  $('cl').onclick=$('hook').onclick=()=>{close();render()};if(!ok){const x=$('hotx');x.focus();x.select()}};
  if(!t.done)tick(t);t.ho=T0;save();
  try{navigator.clipboard.writeText(txt).then(()=>show(true),()=>show(false))}catch(e){show(false)}}
+/* ---------- 0.64 „Mit Claude starten“ (Kevin, 24.12.2026) ----------
+   Feld t.cs am To-do: 1 = Knopf immer, 0 = nie, fehlt = automatisch (das Wort „Claude“ steht im Titel oder in den Details). Die Handwahl gewinnt.
+   Links nur so, wie sie in der offiziellen Hilfe stehen (support.claude.com: „Open Claude Desktop with a link“ und „Open the Claude mobile app with a link“):
+   claude://claude.ai/new?q=… (App am Mac/PC, neuer Chat) und claude://code/new?q=… (Code, auch am Handy). Beide füllen den Text nur vor, gesendet wird nichts.
+   Der Text ist privat: Er steht nie in einer https-Adresse. Fürs Web wird er kopiert und nur https://claude.ai/new geöffnet.
+   Windows-Browser öffnen App-Links nur bis ca. 2000 Zeichen, darum wird der Text im Link bei Bedarf gekürzt (kopiert wird immer der ganze).
+   Starten hakt nichts ab. */
+const csAuto=t=>/(^|[^\p{L}\p{N}_])claudes?(?![\p{L}\p{N}_])/iu.test((t.t||'')+'\n'+(t.x||''));
+const csOn=t=>!!t&&!t.done&&(t.cs==null?csAuto(t):!!+t.cs);
+const csBtn=t=>csOn(t)?`<button type="button" class="cst" data-cs="${t.id}">▶ Mit Claude starten</button>`:'';
+/* Ein bestimmter Chat lässt sich nur öffnen, wenn sein Link in den Details steht. Erlaubt sind nur https://claude.ai/… und claude://… */
+function csLink(t){for(const m of String(t.x||'').matchAll(/(?:^|[^\w.+-])((?:https:\/\/claude\.ai\/|claude:\/\/)[^\s<>"'„“”«»()\[\]]+)/gi)){
+  try{const u=new URL(m[1].replace(/[.,;:!?]+$/,''));if(u.href.length<=400&&(u.protocol=='claude:'||(u.protocol=='https:'&&u.hostname=='claude.ai'&&!u.username&&!u.port)))return u.href}catch(e){}}
+ return ''}
+function csChat(t){const s=(t.t||'')+'\n'+(t.x||'');let m=s.match(/\bChat\s*:?\s*[„“"«»]([^„“”"«»\n]{1,80})[“”"«»]/);if(m)return m[1].trim();
+ m=s.match(/\b(?:[Ii]m|[Ii]n den|[Ii]n dem|[Aa]us dem)\s+(?:Claude-)?Chat\s+(\p{Lu}[\p{L}\p{N}-]*(?:\s+[\p{Lu}\d][\p{L}\p{N}-]*){0,3})/u);return m?m[1]:''}
+/* Start-Text. lv 0 = ganz (zum Kopieren), 1–3 = immer kürzer (nur für den App-Link) */
+function csText(t,lv=0){const cut=(s,n)=>{const a=Array.from(String(s||'').replace(/\r/g,'').trim());return a.length>n?a.slice(0,n-1).join('').trimEnd()+'…':a.join('')};
+ const dd=t.d?days(t.d):null,dat=t.d?fd(t.d)+P(t.d).getFullYear():'',S=(t.s||[]).filter(x=>x&&x.t),ch=csChat(t),nX=[600,200,0,0][lv],nS=[10,5,0,0][lv];
+ const L=['Lass uns dieses To-do aus meinem Life OS zusammen machen.','To-do T'+t.id+': '+cut(t.t,[300,200,160,80][lv])];
+ if(t.g)L.push('Gruppe: '+cut(t.g,60));
+ L.push('Fällig: '+(dd==null?'ohne Datum':dd==0?'heute ('+dat+')':dd==1?'morgen ('+dat+')':dd<0?'überfällig seit '+dat:dat));
+ if(t.x&&nX)L.push('Notiz: '+cut(t.x,nX));
+ if(S.length&&nS)L.push('Schritte:',...S.slice(0,nS).map(x=>(x.d?'☑ ':'☐ ')+cut(x.t,100)),...(S.length>nS?['… und '+(S.length-nS)+' weitere']:[]));
+ if((t.x&&!nX)||(S.length&&!nS))L.push('Notiz und Schritte stehen im Life OS.');
+ if(t.cl&&lv<3)L.push('Danach macht Claude: '+cut(t.cl,160));
+ if(ch)L.push('Dazu gibt es den Chat „'+cut(ch,80)+'“. Hol dir den Stand von dort, wenn du kannst.');
+ L.push('Schau bitte zuerst im Vault nach, was es dazu schon gibt. '+(t.rep?'Das To-do kommt wieder (↻), abhaken mache ich selbst in der App.':'Wenn wir fertig sind, hak T'+t.id+' im Life OS ab.'));
+ return L.join('\n')}
+function csUrl(pre,t){for(let lv=0;lv<4;lv++){try{const x=csText(t,lv),u=pre+encodeURIComponent(x.toWellFormed?x.toWellFormed():x);if(u.length<=2000)return u}catch(e){}}return pre}
+const csMob=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+/* Wege zu Claude auf diesem Gerät. in = der Text reist im App-Link mit (bleibt auf dem Gerät), sonst geht er über die Zwischenablage. */
+function csWays(t){const ln=csLink(t),mob=csMob(),W=[];
+ if(ln)W.push({k:'ln',l:'Chat aus der Notiz öffnen',u:ln});
+ if(!mob)W.push({k:'chat',l:'Claude-App: neuer Chat',u:csUrl('claude://claude.ai/new?q=',t),in:1});
+ const code={k:'code',l:'Claude-App: Code',u:csUrl('claude://code/new?q=',t),in:1},web={k:'web',l:mob?'Claude öffnen':'Claude im Browser',u:'https://claude.ai/new'};
+ W.push(...(mob?[web,code]:[code,web]));return W}
+function csCopy(txt){let ok=false;try{const a=document.createElement('textarea');a.value=txt;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;padding:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,txt.length);ok=document.execCommand('copy');a.remove()}catch(e){}
+ if(ok)return Promise.resolve(true);try{return navigator.clipboard.writeText(txt).then(()=>true,()=>false)}catch(e){return Promise.resolve(false)}}
+function csGo(u){if(/^https:/.test(u))window.open(u,'_blank','noopener');else location.href=u}
+function csStart(t){const txt=csText(t),W=csWays(t);let pref='';try{pref=localStorage.getItem('los-csweg')||''}catch(e){}
+ const cur=W.find(w=>w.k=='ln')||W.find(w=>w.k==pref)||W[0];
+ const show=ok=>{const rest=ok?'Der Text ist kopiert, einfach einfügen.':cur.in?'Dann den Text unten markieren und kopieren.':'Kopieren ging nicht. Text unten markieren und kopieren.';
+  sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">▶ Mit Claude starten</b><button class="x" id="cl">✕</button></div>
+ <p class="sayh" style="margin-top:8px" id="csm">${cur.in?'Die Claude-App geht auf. Der Text steht schon drin, du musst nur senden. Geht nichts auf? '+rest:(cur.k=='ln'?'Der Chat aus der Notiz geht auf. ':'Claude geht auf. ')+rest}</p>
+ <textarea readonly id="cstx">${esc(txt)}</textarea>
+ <div class="csw">${W.map(w=>`<a class="btn ${w.k==cur.k?'w':'g'}" href="${esc(w.u)}" data-csw="${w.k}"${/^https:/.test(w.u)?' target="_blank" rel="noopener"':''}><span>${w.l}</span><small>${w.in?'Text steht schon drin':'Text einfügen'}</small></a>`).join('')}</div>
+ <small class="sayh">Die App-Knöpfe gehen nur, wenn die Claude-App auf diesem Gerät ist. Gesendet wird erst, wenn du es willst. Dieses Gerät merkt sich deinen Weg. Das To-do bleibt offen.</small>
+ <div class="row" style="margin-top:12px"><button class="btn g" id="cscp">Text kopieren</button><button class="btn" id="csok">Fertig</button></div>`);
+  $('cl').onclick=$('csok').onclick=()=>{close();render()};if(!ok){const x=$('cstx');x.focus();x.select()}
+  $('cscp').onclick=()=>csCopy(txt).then(k=>{$('cscp').textContent=k?'✓ Kopiert':'Bitte von Hand markieren'});
+  document.querySelectorAll('#sh [data-csw]').forEach(a=>a.onclick=()=>{csCopy(txt);if(a.dataset.csw!='ln')try{localStorage.setItem('los-csweg',a.dataset.csw)}catch(e){}
+   document.querySelectorAll('#sh [data-csw]').forEach(b=>{b.classList.toggle('w',b==a);b.classList.toggle('g',b!=a)})})};
+ const done=csCopy(txt);csGo(cur.u);done.then(show)}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-cs]');if(!b)return;e.preventDefault();e.stopPropagation();   // ein Mal für alle Listen; fängt den Tipp ab, bevor die Zeile das To-do öffnet
+ const t=D.todos.find(x=>x.id==+b.dataset.cs);if(t)csStart(t)},true);
 function vStart(){
  $('v').innerHTML=`<div class="h5 k5">${dayBar()}<div class="h5col">${zettelCard()}${okCard()}${heuteKal()}${songsCard()}</div><div class="h5col">${scoreCard()}${waitCard()}${nexusCard().replace('style="order:2"','style="order:6"')}</div></div>${claudeLine()}`;
  bindTodos();bindEv($('v'));bindExt();bindNexus5();bindK3();bindZettel();plCenter();
@@ -1320,7 +1376,7 @@ function calDay(){const s=calSel,d=P(s),sh=SH[shift(s)]||SH.frei,E=evsOn(s),T=D.
  <div class="c5sh sh-${shift(s)}">${esc(sh[0])}${sh[2]&&sh[2]!='frei'?' · '+esc(sh[2]):''}</div>
  ${E.map(e=>`<div class="c5row" data-eve="${e.id}"><i style="background:${evCol(e)}"></i><div><b>${e.gig?'🎤 ':e.dl?'⏰ ':''}${esc(e.t)}</b><small>${e.z?e.z+' Uhr · ':''}${AR(e.a).i} ${esc(AR(e.a).n)}${e.e&&e.e!=e.d?' · '+fd(e.d)+' – '+fd(e.e):''}</small></div><span class="x">✎</span></div>`).join('')}
  ${S.map(x=>`<div class="c5row" data-song="${x.id}"><i style="background:${TH().p1}"></i><div><b>⏰ Song-Deadline: ${esc(x.t)}</b></div></div>`).join('')}
- ${T.length?`<div class="sec">Fällige To-dos</div>${T.map(t=>`<div class="c5row" data-ed="${t.id}"><i class="td"></i><div><b>${esc(t.t)}</b></div><span class="x">✎</span></div>`).join('')}`:''}
+ ${T.length?`<div class="sec">Fällige To-dos</div>${T.map(t=>`<div class="c5row" data-ed="${t.id}"><i class="td"></i><div><b>${esc(t.t)}</b>${csBtn(t)}</div><span class="x">✎</span></div>`).join('')}`:''}
  ${!E.length&&!S.length&&!T.length?'<div class="empty">Nichts eingetragen.</div>':''}
  <button class="btn w c5add" id="c5add">＋ Termin am ${pad(d.getDate())}.${pad(d.getMonth()+1)}. eintragen</button></div>`}
 function calRefresh(){const a=$('c5m'),b=$('c5day');if(!a||!b)return render();a.innerHTML=calMonth();b.innerHTML=calDay();bindCal()}
@@ -1435,22 +1491,26 @@ function areaSheet(id){const a=AR(id),L=D.todos.filter(t=>t.a==id&&!t.done&&!sle
 function todoSheet(id,pre){const t=id?D.todos.find(x=>x.id==id):Object.assign({id:D.next,t:'',a:'musik',p:2,d:'',done:false,_n:1},pre||{});
  sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${id?'To-do bearbeiten':'Neues To-do'}</b><button class="x" id="cl">✕</button></div>
  ${id&&t.x?`<div class="tdx">${esc(t.x)}</div>`:''}${id&&(t.s||[]).length?`<div class="stl">${t.s.map((x,i)=>`<label class="stp ${x.d?'on':''}"><input type="checkbox" data-stp="${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label>`).join('')}</div>`:''}
- ${id&&!t.done&&(t.cl||(t.s||[]).length)?`<button class="btn w hand" id="hand">✓ Meine Schritte sind fertig – Claude ist dran</button>`:''}
+ ${id&&!t.done&&(t.cl||(t.s||[]).length)?`<button class="btn w hand" id="hand">✓ Meine Schritte sind fertig – Claude ist dran</button>`:''}${id&&!t.done?`<button class="btn hand" id="tcst" ${csOn(t)?'':'hidden'}>▶ Mit Claude starten</button>`:''}
  <label>Was? <small class="lhint">kurz, Verb zuerst</small></label><input id="tt" value="${esc(t.t)}"><div class="g2"><div><label>Bereich</label><select id="ta">${areaOpts(t.a)}</select></div><div><label>Priorität</label><select id="tp">${[[1,'Hoch'],[2,'Mittel'],[3,'Niedrig']].map(([v,l])=>`<option value="${v}" ${t.p==v?'selected':''}>${l}</option>`).join('')}</select></div></div>
  <div class="g2"><div><label>Fällig am (optional)</label><input type="date" id="td" value="${t.d}"></div><div><label>Wiederholen</label><select id="tr"><option value="">Nie</option>${Object.entries(REP).map(([k,v])=>`<option value="${k}" ${t.rep==k?'selected':''}>${v[0]}</option>`).join('')}</select></div></div>
  <label>Gruppe (optional, z. B. Mentoring)</label><input id="tgi" list="tgl" value="${esc(t.g||'')}" placeholder="Leer = einzelner Punkt"><datalist id="tgl">${[...new Set(D.todos.filter(x=>x.g).map(x=>x.g))].sort().map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
  <label>Details (optional)</label><textarea id="tx" placeholder="Wo, wer, Links …">${esc(t.x||'')}</textarea>
  <label>Schritte (optional, eine Zeile pro Schritt)</label><textarea id="tsx" placeholder="1. App öffnen&#10;2. Ordner hinzufügen&#10;3. …">${esc((t.s||[]).map(x=>x.t).join('\n'))}</textarea>
  <label>Danach macht Claude (optional)</label><input id="tcl" value="${esc(t.cl||'')}" placeholder="z. B. Master-Abgleich umstellen">
+ <label class="stp tcs"><input type="checkbox" id="tcs" ${(t.cs==null?csAuto(t):!!+t.cs)?'checked':''}><span>Knopf „Mit Claude starten“ zeigen<br><small class="lhint">Kommt von allein, wenn „Claude“ im Text steht. Hier schaltest du ihn von Hand an oder aus.</small></span></label>
  <div style="margin-top:8px;font-size:calc(12px*var(--fs,1));color:var(--mu)">↻ Wiederkehrende To-dos springen beim Abhaken automatisch weiter und tauchen 3 Tage vor dem Termin wieder auf.</div>
  <div class="row" style="margin-top:12px">${id?'<button class="btn g" id="del" style="color:var(--red)">Löschen</button>':'<span></span>'}<button class="btn" id="ok">Speichern</button></div>`);
- $('cl').onclick=()=>{close();render()};const tsx0=$('tsx').value;const formApply=()=>{t.t=$('tt').value.trim();if(!t.t)return false;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;{const g=$('tgi').value.trim();if(g)t.g=g;else delete t.g}
-  {const x=$('tx').value.trim();if(x)t.x=x;else delete t.x;if($('tsx').value!==tsx0){const L=$('tsx').value.split('\n').map(stepN).filter(Boolean),old=t.s||[];if(L.length)t.s=L.map(z=>{const o=old.find(y=>stepN(y.t)==z);return{t:z,d:!!(o&&o.d)}});else delete t.s}const c=$('tcl').value.trim();if(c)t.cl=c;else delete t.cl}
+ $('cl').onclick=()=>{close();render()};const tsx0=$('tsx').value;let csTip=false;const formApply=()=>{t.t=$('tt').value.trim();if(!t.t)return false;t.a=$('ta').value;t.p=+$('tp').value;t.d=$('td').value;t.rep=$('tr').value||undefined;{const g=$('tgi').value.trim();if(g)t.g=g;else delete t.g}
+  {const x=$('tx').value.trim();if(x)t.x=x;else delete t.x;if($('tsx').value!==tsx0){const L=$('tsx').value.split('\n').map(stepN).filter(Boolean),old=t.s||[];if(L.length)t.s=L.map(z=>{const o=old.find(y=>stepN(y.t)==z);return{t:z,d:!!(o&&o.d)}});else delete t.s}const c=$('tcl').value.trim();if(c)t.cl=c;else delete t.cl;if(csTip){const w=$('tcs').checked;if(w==csAuto(t))delete t.cs;else t.cs=w?1:0}}   // 0.64: nur die Handwahl wird gespeichert (Schalter angefasst), sonst gilt automatisch
   if(t.rep&&!t.d)t.d=T0;if(t._n){delete t._n;D.next++;D.todos.push(withG(t));mcAfter('todo')}return true};
  $('ok').onclick=()=>{if(!formApply())return;close();render();save()};
  if(id)$('del').onclick=()=>{D.todos=D.todos.filter(x=>x.id!=id);close();render();save()};
  document.querySelectorAll('#sh [data-stp]').forEach(c=>c.onchange=()=>{const x=t.s&&t.s[+c.dataset.stp];if(!x)return;x.d=c.checked;c.closest('.stp').classList.toggle('on',c.checked);save()});
  if($('hand'))$('hand').onclick=()=>{if(formApply())handOff(t)};   // Änderungen im Formular erst übernehmen (Prüfer 08.12.)
+ {const zeig=()=>{if($('tcst'))$('tcst').hidden=!$('tcs').checked};$('tcs').onchange=()=>{csTip=true;zeig()};   // 0.64: Schalter von Hand = Handwahl; sonst folgt er beim Tippen dem Text
+  $('tt').oninput=$('tx').oninput=()=>{if(csTip||t.cs!=null)return;$('tcs').checked=csAuto({t:$('tt').value,x:$('tx').value});zeig()};
+  if($('tcst'))$('tcst').onclick=()=>{if(formApply()){save();csStart(t)}}}   // Formular erst übernehmen, abgehakt wird nichts
 }
 function evSheet(id,pre){const e=id?D.events.find(x=>x.id==id):Object.assign({id:D.next,t:'',d:T0,a:'musik',_n:1},pre||{});
  sheet(`<div class="row"><b style="font-size:calc(18px*var(--fs,1))">${id?'Termin bearbeiten':'Neuer Termin'}</b><button class="x" id="cl">✕</button></div>
